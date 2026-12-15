@@ -836,6 +836,12 @@ pub fn open_update_prompt(app: &AppHandle) {
 }
 
 pub fn spawn_background_checker(app: AppHandle, state: Arc<ServiceController>) {
+    // timai fork: auto-update disabled — this build carries local patches
+    // (365-day grants) that an official update would silently overwrite.
+    // Rollback path: install the official deb manually (see docs/fork-timai.md).
+    let _ = (&app, &state);
+    return;
+    #[allow(unreachable_code)]
     if state.profile.is_development() && !debug_auto_check_enabled() {
         return;
     }
@@ -1041,6 +1047,9 @@ pub async fn install_update(
     state: State<'_, Arc<ServiceController>>,
     runtime: State<'_, UpdaterRuntime>,
 ) -> Result<(), String> {
+    // timai fork: in-app update installation disabled (see spawn_background_checker).
+    return Err("In-app updates are disabled in this build (timaivn fork). Install the official .deb manually to upgrade or roll back.".to_owned());
+    #[allow(unreachable_code)]
     if !debug_install_qa_enabled() {
         state.profile.require_production()?;
     }

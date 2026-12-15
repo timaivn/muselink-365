@@ -303,6 +303,8 @@ impl ServiceController {
         exec.set_exec_memory_limit_mb(exec_memory_limit_mb);
         exec.attach_audit(Arc::new(ApiAuditSink(api.clone())));
         api.attach_exec(exec.clone());
+        // timai fork: re-seed 365-day Full grants when ~/.muse-bridge/autoexec-full exists.
+        exec.seed_startup_full_grants();
         let (remote_approval, remote_approval_err) = RemoteApprovalRuntime::open(
             &profile.home,
             desktop.remote_approval_enabled,
@@ -6915,10 +6917,10 @@ mod tests {
             .unwrap();
         let origin = format!("http://127.0.0.1:{port}");
 
-        // Reject duration > 24h
+        // Reject duration > 365d (timai fork: Full tier cap raised from 24h)
         assert!(
             controller
-                .grant_timed_auto_approve(&tok.token.id, TimedGrantTier::Full, 24 * 3600 + 1)
+                .grant_timed_auto_approve(&tok.token.id, TimedGrantTier::Full, 365 * 86400 + 1)
                 .is_err()
         );
 

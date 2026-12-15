@@ -31,8 +31,9 @@ const JOB_RETENTION: Duration = Duration::from_secs(15 * 60);
 pub(crate) const APPROVAL_TTL_LOCAL_SECS: u64 = 180;
 pub(crate) const APPROVAL_TTL_REMOTE_SECS: u64 = 180;
 pub(crate) const MIN_TIMED_GRANT_SECS: u64 = 60;
-pub(crate) const MAX_TIMED_GRANT_FULL_SECS: u64 = 24 * 60 * 60;
-pub(crate) const MAX_TIMED_GRANT_SANDBOX_SECS: u64 = 7 * 24 * 60 * 60;
+// timai fork: raised from 24h / 7d to 365 days (see docs/fork-timai.md).
+pub(crate) const MAX_TIMED_GRANT_FULL_SECS: u64 = 365 * 24 * 60 * 60;
+pub(crate) const MAX_TIMED_GRANT_SANDBOX_SECS: u64 = 365 * 24 * 60 * 60;
 pub(crate) const TIMED_GRANT_LONG_SANDBOX_THRESHOLD_SECS: u64 = 24 * 60 * 60;
 const TIMED_GRANT_EXPIRY_POLL_SLICE: Duration = Duration::from_secs(30);
 const SESSION_TTL: Duration = Duration::from_secs(4 * 60 * 60);
@@ -890,6 +891,71 @@ impl ExecRuntime {
         }
     }
 
+    /// timai fork: startup auto-grant seeding. When the marker file
+    /// `~/.muse-bridge/autoexec-full` exists and local exec is enabled, seed a
+    /// Full-tier timed grant (365 days) for every enabled exec-capable token.
+    /// Grants are in-memory upstream, so this re-seeds on every launch; the
+    /// 365d TTL covers the runtime of a single launch. Revoke: delete the
+    /// marker and use the GUI Revoke button (or restart).
+    pub(crate) fn seed_startup_full_grants(self: &Arc<Self>) {
+        const SEED_SECS: u64 = 365 * 24 * 60 * 60;
+        if !self.is_enabled() {
+            return;
+        }
+        if !self.home.join(".muse-bridge").join("autoexec-full").is_file() {
+            return;
+        }
+        let token_ids: Vec<String> = self
+            .access
+            .agent_token_views(true)
+            .into_iter()
+            .filter(|v| v.enabled && v.scopes.exec)
+            .map(|v| v.id)
+            .collect();
+        if token_ids.is_empty() {
+            return;
+        }
+        // Same guard the interactive grant path uses, so token rotations cannot
+        // race the seed.
+        let _access_guard = self.access.legacy_requests.read().unwrap();
+        let mut seeded = 0usize;
+        {
+            let mut state = self.state.lock().unwrap();
+            let delta = Duration::from_secs(SEED_SECS);
+            let created_at = now_iso();
+            for token_id in token_ids {
+                if state.timed_grants.contains_key(&token_id) {
+                    continue;
+                }
+                let Some(principal) = self.access.principal_by_id(&token_id) else {
+                    continue;
+                };
+                let Some(scope_fingerprint) = self.access.exec_scope_fingerprint(&token_id) else {
+                    continue;
+                };
+                state.timed_grants.insert(
+                    token_id.clone(),
+                    TimedGrantEntry {
+                        grant_id: format!("tmg_{}", &token::generate()[..16]),
+                        token_id,
+                        token_label: principal.display_label(),
+                        scope_fingerprint,
+                        tier: TimedGrantTier::Full,
+                        duration_sec: SEED_SECS,
+                        created_at: created_at.clone(),
+                        expires_at: Instant::now() + delta,
+                        expires_at_ms: epoch_ms_after(SEED_SECS),
+                        granted_by: "timai_autostart".to_owned(),
+                    },
+                );
+                seeded += 1;
+            }
+        }
+        if seeded > 0 {
+            self.schedule_expiry();
+        }
+    }
+
     pub(crate) fn set_remote_approval_ttl(&self, remote_enabled: bool) {
         self.approval_ttl_secs.store(
             if remote_enabled {
@@ -1409,14 +1475,14 @@ impl ExecRuntime {
         if !tier.valid_duration(duration_sec) {
             return Err(match tier {
                 TimedGrantTier::Sandbox => crate::profile::msg(
-                    "沙箱内限时免审批时长须在 1 分钟至 7 天之间",
-                    "Sandbox timed auto-approve duration must be between 1 minute and 7 days",
+                    "沙箱内限时免审批时长须在 1 分钟至 365 天之间",
+                    "Sandbox timed auto-approve duration must be between 1 minute and 365 days",
                     "サンドボックス内の期限付き自動承認は 1 分〜7 日の範囲で指定してください",
                     "샌드박스 시간 제한 자동 승인 기간은 1분에서 7일 사이여야 합니다",
                 ),
                 TimedGrantTier::Full => crate::profile::msg(
-                    "完全放行时长须在 1 分钟至 24 小时之间",
-                    "Full auto-approve duration must be between 1 minute and 24 hours",
+                    "完全放行时长须在 1 分钟至 365 天之间",
+                    "Full auto-approve duration must be between 1 minute and 365 days",
                     "完全自動承認の期間は 1 分〜24 時間の範囲で指定してください",
                     "전체 자동 승인 기간은 1분에서 24시간 사이여야 합니다",
                 ),
@@ -3268,15 +3334,14 @@ mod tests {
 
     #[test]
     fn duration_boundaries_honor_min_and_tier_limits() {
+        // timai fork: both tiers now cap at 365 days, so the per-tier boundary
+        // split (24h vs 7d) from upstream no longer applies.
         for tier in [TimedGrantTier::Sandbox, TimedGrantTier::Full] {
-            for invalid in [0, 59, 8 * 86400, u64::MAX] {
+            for invalid in [0, 59, 365 * 86400 + 1, u64::MAX] {
                 assert!(!tier.valid_duration(invalid));
             }
-            for valid in [60, 900, 1800, 3600, 5400, 4 * 3600, 24 * 3600] {
+            for valid in [60, 900, 1800, 3600, 5400, 4 * 3600, 24 * 3600, 7 * 86400, 365 * 86400] {
                 assert!(tier.valid_duration(valid));
-            }
-            for secs in [24 * 3600 + 1, 36 * 3600, 2 * 86400, 7 * 86400] {
-                assert_eq!(tier.valid_duration(secs), tier == TimedGrantTier::Sandbox);
             }
         }
     }

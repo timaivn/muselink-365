@@ -61,7 +61,7 @@ export default function TimedGrantDialog({
   const days = preset === "custom_days";
   const rawDuration = days ? customDays : customHours;
   const validCustom = /^[0-9]+$/.test(rawDuration) && Number(rawDuration) >= 1
-    && Number(rawDuration) <= (days ? 7 : 24) && !(days && isFull);
+    && Number(rawDuration) <= (days ? 365 : 24);
   const durationSec = custom
     ? validCustom ? Number(rawDuration) * (days ? 86400 : 3600) : 0
     : Number(preset);
@@ -78,7 +78,9 @@ export default function TimedGrantDialog({
 
   const longConfirm = useMemo(() => {
     if (isFull && durationSec > 4 * 3600) {
-      return { required: true, kind: "hours" as const, expected: String(Math.round(durationSec / 3600)) };
+      return days
+        ? { required: true, kind: "days" as const, expected: String(Math.round(durationSec / 86400)) }
+        : { required: true, kind: "hours" as const, expected: String(Math.round(durationSec / 3600)) };
     }
     if (!isFull && durationSec > 24 * 3600) {
       return { required: true, kind: "days" as const, expected: String(Math.round(durationSec / 86400)) };
@@ -346,7 +348,6 @@ export default function TimedGrantDialog({
                 onClick={() => {
                   if (tier === "full") return;
                   setTier("full");
-                  if (preset === "custom_days") setPreset("1800");
                   setSelectedIds((prev) => (prev.length > 1 ? [] : prev));
                 }}
                 className={`cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
@@ -382,16 +383,14 @@ export default function TimedGrantDialog({
               >
                 {t("自定义小时")}
               </Button>
-              {!isFull ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={preset === "custom_days" ? "default" : "outline"}
-                  onClick={() => setPreset("custom_days")}
-                >
-                  {t("自定义天数")}
-                </Button>
-              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                variant={preset === "custom_days" ? "default" : "outline"}
+                onClick={() => setPreset("custom_days")}
+              >
+                {t("自定义天数")}
+              </Button>
             </div>
             {preset === "custom" ? (
               <div className="mt-1 flex items-center gap-2">
@@ -408,12 +407,12 @@ export default function TimedGrantDialog({
                 />
                 <span className="text-caption text-muted-foreground">{t("小时（1–24，上限 24 小时）")}</span>
               </div>
-            ) : preset === "custom_days" && !isFull ? (
+            ) : preset === "custom_days" ? (
               <div className="mt-1 flex items-center gap-2">
                 <Input
                   type="number"
                   min={1}
-                  max={7}
+                  max={365}
                   step={1}
                   value={customDays}
                   aria-label={t("自定义天数")}
@@ -421,7 +420,7 @@ export default function TimedGrantDialog({
                   onChange={(e) => setCustomDays(e.target.value)}
                   className="w-24 bg-transparent font-mono aria-invalid:border-status-error"
                 />
-                <span className="text-caption text-muted-foreground">{t("天（1–7，上限 7 天）")}</span>
+                <span className="text-caption text-muted-foreground">{t("天（1–365，上限 365 天）")}</span>
               </div>
             ) : null}
             {custom && !validCustom ? (
