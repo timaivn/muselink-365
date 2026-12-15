@@ -27,7 +27,14 @@ sudo dpkg -i MuseLink_0.6.5-timai.1_amd64.deb
 dpkg-query -W muse-link   # → muse-link 0.6.5-timai.1
 ```
 
-Tải bản build sẵn ở [Releases](../../releases/tag/v0.6.5-timai.1) (`MuseLink-0.6.5-timai.1-linux-x64.deb`, SHA-256 công bố trong release note).
+Tải bản build sẵn ở [Releases](../../releases/tag/v0.6.5-timai.1):
+
+| File | Nền tảng | SHA256 |
+|---|---|---|
+| `MuseLink-0.6.5-timai.1-linux-x64.deb` | Linux x64 | `dbf70417a41df7d2d2916f1388c039958aec8631b97fdd71af52478d3ce880a2` |
+| `MuseLink-0.6.5-timai.1-windows-x64-setup.exe` | Windows x64 (NSIS, **không code-sign** — SmartScreen: More info → Run) | `054830a8a835018697d1726b94fe592e2dc598516c48b6413313501bc9d11ed5` |
+
+Bản Windows build bằng workflow `.github/workflows/build-windows.yml` (workflow_dispatch trên GitHub Actions; `cargo test --locked` chạy trên runner Windows trước khi đóng gói — PASS). Binary bên trong installer đã kiểm chứa marker fork. Windows dùng marker `%USERPROFILE%\.muse-bridge\autoexec-full` để bật auto-reseed.
 
 ### Bật/tắt auto-approve dài hạn
 
