@@ -1,309 +1,132 @@
-<p align="center">
-  <img src="assets/muselink-logo.png" alt="MuseLink 应用图标" width="128">
-</p>
+# MuseLink Fork — `0.6.5-timai.1` (grants 365 ngày)
 
-<h1 align="center">MuseLink</h1>
+Fork của [Aenvo/MuseLink](https://github.com/Aenvo/MuseLink) (MIT, giữ nguyên license + lịch sử commit upstream tới tag `v0.6.5`). MuseLink/muse-connector là **Custom Connector** chính thức cho MuseAI: một app Tauri (Rust) chạy thường trú, expose HTTP API `/agent/v1/*` cho agent Muse đọc/ghi file và chạy lệnh trên máy, kèm approval GUI, sandbox, audit.
 
-<p align="center">
-  MuseLink 让 Muse 能安全地连上你自己的 Windows、Linux 与 macOS 电脑，在你授权的范围内读写文件、运行受控命令。它通过 Muse 官方自定义连接器接入，不保存你的 Muse 账号、密码或登录会话，也不模拟登录或调用非官方接口。支持多设备与多 Muse 独立令牌、Tailnet 内网（Serve）或加密公网隧道、写受限沙箱，以及带外隔离的跨设备远程审批（独立 PIN）。
-</p>
+> ⚠️ **Fork này GỠ BỎ chốt an toàn thời hạn của upstream**: grant auto-approve tối đa **365 ngày** (upstream: 24h Full / 7 ngày Sandbox) + **tự seed grant Full mỗi lần bật app** qua marker file. Chỉ dùng trên máy bạn làm chủ và hiểu rõ rủi ro ở [§Rủi ro](#-rủi-ro--chấp-nhận-có-chủ-đích).
 
-<p align="center">
-  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a>
-  <br>
-  <a href="https://github.com/Aenvo/MuseLink/releases/latest">下载最新版</a> ·
-  <a href="#使用指南">使用指南</a> · <a href="#常见问题">常见问题</a> · <a href="#从源码构建">源码构建</a> ·
-  <a href="CHANGELOG.md">更新日志</a>
-</p>
+## Thay đổi so với upstream v0.6.5
 
-<p align="center">
-  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4">
-  <img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&amp;logoColor=black">
-  <img alt="macOS Universal" src="https://img.shields.io/badge/macOS-Universal-181717?logo=apple&amp;logoColor=white">
-  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&amp;logoColor=white">
-  <a href="./LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-green"></a>
-  <br>
-  <a href="https://github.com/Aenvo/MuseLink/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Aenvo/MuseLink"></a>
-  <a href="https://github.com/Aenvo/MuseLink/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Aenvo/MuseLink"></a>
-  <a href="https://github.com/Aenvo/MuseLink/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Aenvo/MuseLink/total"></a>
-</p>
+| # | Thay đổi | Vị trí |
+|---|---|---|
+| 1 | `MAX_TIMED_GRANT_FULL_SECS` / `MAX_TIMED_GRANT_SANDBOX_SECS`: 24h/7d → **365 ngày** | `muse-connector/src-tauri/src/core/exec_runtime.rs` |
+| 2 | **Startup auto-grant**: nếu tồn tại `~/.muse-bridge/autoexec-full` và local exec đang bật → seed grant Full 365 ngày cho mọi token enabled có scope `exec`, mỗi lần app khởi động (`granted_by: timai_autostart`). needed vì grant của upstream chỉ sống trong RAM — reboot là mất | `exec_runtime.rs::seed_startup_full_grants` + `service.rs` |
+| 3 | Dialog grant + web console approval: custom days tới **365**, được dùng **days cho cả tier Full**; chốt xác-nhận-gõ-số vẫn giữ | `src/components/timed-grant-dialog.tsx`, `core/remote_approval_assets/*` |
+| 4 | **Tắt auto-update + tắt cài update trong app** (kẻo bản chính thức đè mất patch); muốn nâng cấp/rollback phải cài thủ công | `src-tauri/src/updater.rs`, `tauri.conf.json` |
+| 5 | Version `0.6.5-timai.1`; 2 test biên adapt theo trần mới — `cargo test --locked` **262/262 pass** | — |
 
-![MuseLink 横幅：Muse on your computer. Your account, untouched. 支持简体中文、English、日本語、한국어，Windows、macOS 与 Linux](assets/muselink-banner.jpg)
+**Giữ nguyên có chủ đích:** session-grant theo thư mục vẫn 4h (UI Muse client không truyền duration sang connector); PIN remote approval cho tier Full; deny-list (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.kube`, … — kể cả khi policy `full`); sandbox exec fail-closed (Linux bwrap→Landlock, Windows Job, macOS); audit JSONL mọi request + `[auto]/[timed_grant]` cho lệnh exec.
 
-![MuseLink 概览页，显示连接状态、连接入口和文件访问趋势](assets/readme/zh-cn/overview.png)
+## Cài đặt
 
-## 安全边界
+### Linux (deb)
 
-MuseLink 的定位是安全连接：解决 Muse 碰不到本地电脑的问题，但不以你的账号安全为代价。
-
-- **不碰账号**：通过 Muse 官方自定义连接器接入；不保存你的 Muse 账号、密码或登录会话，不模拟登录，也不调用非官方接口。
-- **没有中间服务器**：完全运行在你自己的电脑上，没有作者运营的云端中转或遥测；你的文件与命令流量只经你选择的 Tailscale 或 Cloudflare 加密通道，在你的电脑与 Muse 之间传输。
-- **权限有界**：每个 Muse 独立专用令牌（磁盘只存哈希），按文件夹限定范围；命令执行默认关闭，开启后跑在写受限沙箱里，高风险操作需经你确认，限时免审批只存内存、到期自动失效。
-- **开源可查**：MIT 协议，上述边界都可以对照源码核实。工程细节见[权限与连接边界](#权限与连接边界)，常见疑问见[常见问题](#常见问题)。
-
-## 核心亮点
-
-- **跨网远程直连，按暴露面选入口**：无需公网固定 IP 或端口映射，提供三种加密 HTTPS 入口——Tailscale Funnel（默认，公网可达，靠令牌鉴权）、Tailscale Serve（仅 Tailnet 内网，入口不出公网）与自有域名 Cloudflare 命名隧道（公网可达，靠令牌鉴权）。不想把入口暴露到公网，就选 Serve，入口只在自己的 Tailnet 里。两种 Tailscale 入口互不误开：Serve 模式不会接管已开启的公网 Funnel，Funnel 模式也不会把已有的 Serve 配置自动升成公网。
-- **多设备按名调度**：同时部署在家用台式机、办公笔记本、Mac 与 Linux 主机上；每台设备独立命名、独立连接器，在 Muse 中按设备名精准点名不串台，支持在线改名与回执同步。
-- **多 Muse 独立令牌与树形分权**：单台电脑可为多个 Muse 分别签发独立专用令牌（磁盘仅保存 SHA-256 哈希），按令牌独立限定操作开关与树形子目录范围，支持单令牌启停/轮换/撤销与 Muse 名称自动同步，日志与审批弹窗清晰标注来源与 Muse 备注。
-- **细粒度授权与高速传输**：支持指定文件夹或本机固定磁盘授权，默认保护凭证与敏感系统路径，经内核句柄校验防逃逸，支持快速索引搜索、大文件分片与原生二进制直传。
-- **沙箱命令、跨设备远程审批与带外零信任隔离（Windows / Linux / macOS）**：默认关闭；按需开启后可在写受限沙箱（Windows 独立工作区 SID，Linux 优先 `bubblewrap` 隔离并自动回退内核 Landlock LSM，macOS 内置 Seatbelt / `sandbox-exec`）内运行项目命令，并可开启完全带外隔离的跨设备独立审批台（`/approval`，默认 404），在手机或另一台电脑浏览器实时审批、设置独立高风险确认密码（PIN）、按需开启仅存内存的分档限时免审批，或 L1 一键紧急停用令牌——Muse 令牌与审批凭证严格单向隔离，即使 AI 遭遇 Prompt Injection 也无法自批或扩大授权目录。
-- **原生四语体验（简体中文 · English · 日本語 · 한국어）**：桌面客户端、跨设备远程审批台、托盘与系统通知以及文档均原生支持四种语言；首次启动自动匹配系统语言（其他语言环境默认英文），也可随时在设置中切换。
-
-## 界面预览
-
-右下角的配置指引会带你完成文件授权、准备连接入口、接入 Muse 和首次试用。之后可以在「连接」按暴露面切换 Tailnet 内网 / 公网入口并管理多 Muse 独立令牌，在「文件权限」调整目录授权、命令沙箱、跨设备远程审批与分档限时免审批。
-
-<table>
-  <tr>
-    <td width="33%" align="center">
-      <a href="assets/readme/zh-cn/setup-guide.png"><img src="assets/readme/zh-cn/setup-guide.png" alt="连接页按暴露面选择连接入口，支持 Tailscale Serve 仅 Tailnet 内网、Funnel 与自定义端口"></a><br>
-      <sub>连接方式 · Tailscale Serve 内网 / 公网按需选择</sub>
-    </td>
-    <td width="33%" align="center">
-      <a href="assets/readme/zh-cn/file-access.png"><img src="assets/readme/zh-cn/file-access.png" alt="文件权限页的跨设备远程审批设置，展示路由策略、独立高风险确认密码与已配对设备列表"></a><br>
-      <sub>跨设备设置 · 路由策略、PIN 锁与审批设备</sub>
-    </td>
-    <td width="33%" align="center">
-      <a href="assets/readme/zh-cn/timed-grant-dialog.png"><img src="assets/readme/zh-cn/timed-grant-dialog.png" alt="分档限时免审批确认弹窗，展示多 Muse 令牌并发勾选、沙箱内免审批与完全放行档位、自定义天数与结构化风险提示"></a><br>
-      <sub>限时免审批 · 多 Muse 勾选与分档风控</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" align="center">
-      <a href="assets/readme/zh-cn/multi-tokens.png"><img src="assets/readme/zh-cn/multi-tokens.png" alt="连接页的多 Muse 命名专用令牌列表，展示名称同步、备注与待首次接入状态"></a><br>
-      <sub>多 Muse 管理 · 独立令牌与名称同步</sub>
-    </td>
-    <td width="33%" align="center">
-      <a href="assets/readme/zh-cn/token-editor.png"><img src="assets/readme/zh-cn/token-editor.png" alt="编辑 Muse 令牌弹窗，展示受控操作开关与树形文件夹勾选列表"></a><br>
-      <sub>权限细分 · 操作开关与树形目录</sub>
-    </td>
-    <td width="33%" align="center">
-      <a href="assets/readme/zh-cn/approval-dialog.png"><img src="assets/readme/zh-cn/approval-dialog.png" alt="本机命令审批弹窗，展示发起请求的 Muse 身份核对、可点击目录、一键复制命令与 3 分钟倒计时"></a><br>
-      <sub>本机审批 · 发起 Muse 身份核对与 3 分钟倒计时</sub>
-    </td>
-  </tr>
-</table>
-
-### 跨设备远程审批台（独立网页）
-
-无需在手机或另一台电脑上安装任何客户端，直接通过浏览器打开受控电脑的 `/approval` 地址并用 3 分钟一次性配对码绑定，即可远程审批命令、管理限时免审批与执行 L1 紧急停用：
-
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <a href="assets/readme/zh-cn/web-approval-login.png"><img src="assets/readme/zh-cn/web-approval-login.png" alt="跨设备远程审批台配对登录页，展示 3 分钟一次性配对码输入、本机设备名与带外安全隔离提示"></a><br>
-      <sub>配对登录页 · 3 分钟一次性配对码与带外隔离声明</sub>
-    </td>
-    <td width="50%" align="center">
-      <a href="assets/readme/zh-cn/web-approval-console.png"><img src="assets/readme/zh-cn/web-approval-console.png" alt="跨设备远程审批控制台，展示待审批高风险命令与 PIN 校验、限时免审批开关、L1 令牌紧急停用与分页最近执行记录"></a><br>
-      <sub>审批控制台 · 实时审批、PIN 锁、L1 紧急停用与分页记录</sub>
-    </td>
-  </tr>
-</table>
-
-以上全部截图均来自 MuseLink `v0.6.0`–`v0.6.3` 界面，所用设备名、目录、地址、令牌与访问统计均为虚拟演示数据，不含任何真实环境信息。
-
-## 功能概览
-
-| 能力 | 可以做什么 |
-| --- | --- |
-| 远程安全直连 | 无需公网固定 IP 或端口转发，默认使用 Tailscale Funnel，同时支持 Tailscale Serve（仅 Tailnet 内网、不暴露公网）与 Cloudflare 命名隧道（自有域名），灵活适配 Muse 云电脑公网与同 Tailnet 内网加密访问。 |
-| 多设备协同 | 同时接入多台 Windows / Linux / macOS 电脑；每台设备拥有独立名称、连接器与专用令牌，在 Muse 中按设备名精准点名不串台，支持在线改名与回执自动同步。 |
-| 文件授权 | 选择指定文件夹及其子目录，或从本机固定磁盘中选择授权范围，默认保护凭证与敏感系统路径。 |
-| 远程文件工具 | 让 Muse 快速按文件名检索、列出目录、读取与写入文件及建目录，支持大文件分片读取与 `raw=1` 原生二进制直传。 |
-| 受控命令执行 | 默认关闭；按需开启后，让 Muse 远程在授权项目子目录内运行开发工具与受控 Shell（Windows 支持 PowerShell/cmd，Linux 支持 sh/bash，macOS 支持 zsh/bash/sh），运行于 Windows / Linux / macOS 写受限沙箱与三档审批体系下，并可选开启跨设备远程审批台与分档限时免审批。 |
-| 专用凭证 | 在「连接」为多个 Muse 分别创建独立专用令牌（仅落盘 SHA-256 哈希，明文一次性展示）、独立设定操作与目录子集、动态复制接入说明，支持单令牌启停/轮换/撤销与 Muse 名称自动同步，日志自动脱敏并标注调用来源。 |
-| 桌面管理 | 默认按「全部类型」合并展示访问与运行日志，支持按时间、结果、类型（全部类型 / 文件操作 / 命令执行 / 审批记录 / 访问日志 / 运行日志）与关键词检索并默认折叠连续健康探测，在「设置 → 数据」查看占用、清除/导出（JSONL/CSV）日志与管理本机索引；支持后台静默检查更新、Windows / macOS / Linux 三端原生桌面新版本通知（设置可开关）、托盘菜单新版本直达入口与同步更新日志弹窗，支持开机静默自启、关闭时最小化到托盘、退出自动回收全部托管子进程，支持简体中文 / English / 日本語 / 한국어。 |
-
-## 下载与安装
-
-在 [GitHub Releases](https://github.com/Aenvo/MuseLink/releases/latest) 选择 Windows x64、Linux x64 或 macOS（Apple Silicon & Intel 通用版）安装文件（Windows 版本需要 WebView2）。
-
-| 版本 | 下载与启动 |
-| --- | --- |
-| Windows 免安装版 | 下载 `MuseLink-<version>-windows-x64-portable.zip`，完整解压后运行 `muse-connector.exe`（支持新版本提醒与一键跳转下载）。 |
-| Windows 安装版 | 下载 `MuseLink-<version>-windows-x64-setup.exe`，运行安装程序（支持在「关于 → 检查更新」应用内验签下载并自动重启升级）。 |
-| Linux AppImage | 下载 `MuseLink-<version>-x86_64.AppImage`，赋予执行权限后直接运行（支持应用内验签下载并自动重启升级，并附带 `.zsync` 支持 AppImageUpdate 增量更新）。 |
-| Linux deb | 下载 `MuseLink-<version>-linux-x64.deb` 使用包管理器安装（支持新版本提醒、查看更新详情与跳转下载）。 |
-| macOS 安装镜像（通用版） | 下载 `MuseLink-<version>-macos-universal.dmg`，打开后将 `MuseLink.app` 拖入 `Applications`（Apple Silicon & Intel 通用版，完整界面样式推荐 macOS 13+，原生二进制兼容 Apple Silicon 11.0+ / Intel 10.13+；支持新版本提醒与跳转下载）。 |
-| macOS 便携包（通用版） | 下载 `MuseLink-<version>-macos-universal.app.zip`，解压后即可得到 `MuseLink.app`（免挂载镜像）。 |
-
-可用同一 Release 中的 `SHA256SUMS.txt` 校验下载文件。MuseLink 主程序及安装包尚未进行商业代码签名，Windows 可能提示未知发布者。本项目已申请 [SignPath Foundation](https://signpath.org) 免费代码签名，Windows 发布文件将由 SignPath Foundation 提供代码签名，政策见 [CODE_SIGNING_POLICY.md](./CODE_SIGNING_POLICY.md)。
-
-> **macOS 首次启动特别提示（重要）：** 由于 macOS 包尚未经过 Apple 开发者签名与公证（Notarization），从浏览器下载后首次打开会被系统 Gatekeeper 拦截。请按以下两步放行：
-> 1. 先双击尝试打开一次 `MuseLink.app`，被拦截后打开 **系统设置 → 隐私与安全性**，向下滚动到「安全性」区域点击 **仍要打开**；
-> 2. 若在 macOS Sequoia（15+）上仍提示「已损坏，无法打开」，在终端执行一次清除下载隔离属性命令后即可正常打开：
->    ```bash
->    xattr -dr com.apple.quarantine /Applications/MuseLink.app
->    ```
-> （如更偏好完全本地编译，也可参考下方 [从源码构建 → macOS](#macos)；Linux 同样支持 [从源码构建 → Linux](#linux)。）
-
-## 使用指南
-
-默认连接方式需要安装 [Tailscale](https://tailscale.com/download) 并登录。
-
-1. 在「概览」或「连接」点击「开始指引」。
-2. 选择要授权的文件夹或磁盘。磁盘模式默认选中所有可用的本机固定磁盘，展开下拉框即可调整。
-3. 生成 Muse 专用令牌并准备好所选连接方式：Funnel 按指引授权公网入口，Serve 需确认运行 Muse 的云电脑已加入同一 Tailnet，Cloudflare 在「连接」页配置域名与命名隧道；随后开启连接并验证入口。
-4. 保存这台电脑的设备名称，再把接入说明发给 Muse。确认 Muse 使用该名称创建或更新连接器，把专用令牌粘贴到 Muse 发来的安全卡片。
-5. 在授权范围内挑一份无敏感内容的文件试读，核对 Muse 返回的内容。
-
-接入多台电脑时，每台电脑使用不同的设备名称、独立的连接器和专用令牌。请在 Muse 中点名要访问的设备，例如「在笔记本上找 `hello.txt`」。在「连接」页可以修改设备名称。已接入的设备改名后，复制改名说明并粘贴给 Muse。收到 Muse 的回执后，待更新状态会自动清除。也可以在 Muse 确认新名称后，回到「连接」页手动确认。
-
-第一次保存授权后，文件索引会在后台建立（Windows 优先使用内置 Everything，macOS 优先使用系统 Spotlight 并在未覆盖目录自动回退内置目录索引）。在「连接」页可为不同 Muse 创建、轮换、启停或撤销独立专用令牌并设定子权限；在「设置 → 数据」可以查看本机数据、文件索引占用/重建、日志清除与导出以及一键撤销全部专用令牌。「设置 → 常规」可切换界面语言（首次启动自动匹配系统语言，非中 / 日 / 韩环境默认英文）、开机静默自启、关闭窗口时最小化到托盘及新版本系统桌面通知开关；如需兼容早期 File Bridge（`/api/*`），可在「设置 → 兼容性」按需开关旧版 `/api` 接口并管理旧版文件令牌（MuseLink v0.1.0 及以上用户无需开启）。
-
-**替换授权目录**时，先添加新文件夹并确认保存成功，再移除旧文件夹。磁盘列表关闭时至少要选中一个磁盘。切到空文件夹列表、取消选择或保存失败时，原授权仍然有效。可按提示恢复已保存设置。
-
-**导出日志**默认每类仅取最近 1,000 条；如需排查更早记录，打开「包含更早的历史日志」可由本机原生流式检索保留的历史归档，并在环境快照中附带覆盖范围摘要。暂停同步时，列表保持冻结而导出仍读取符合当前条件的最新日志；读取异常时可重试或确认导出可用记录（含尚未写入磁盘的记录），单次导出上限为 32 MiB。按 Muse 清理日志仅在令牌存储核验通过时按 `token_id` 精确删除已移除 Muse 的访问记录，保留归属不明的历史记录与全部运行日志。
-
-## 权限与连接边界
-
-- **文件与敏感路径保护**：Muse 的操作受已保存的授权范围和当前系统账户权限约束。目录选择按文件系统目录对象去重，大小写敏感卷上同名异大小写的目录可分别授权。默认排除凭证私钥目录、含令牌配置与浏览器凭证库（如 `~/.muse-bridge`、`~/.ssh`、`~/.aws`、`~/.gnupg`、`~/.docker`、`~/.kube`、`~/.azure`、gcloud、`~/.npmrc`、`~/.pypirc`、macOS `~/Library/Keychains` 及 Chrome / Edge / Firefox 凭证容器），并对系统目录、启动项、Shell Profile、`.gitconfig` 与程序自身目录（含 macOS `.app` 包）启用默认写保护；文件读取与原子写入通过已校验的内核句柄完成。Windows 文件夹模式与管理本机磁盘模式均支持授权局域网 SMB/UNC 网络共享目录（映射盘符自动归一化为规范 UNC 路径，仅开放文件读写与按需搜索（同时包含本机与网络目录的混合搜索支持游标翻页并在索引或范围变更时要求重新查询，子目录令牌结果严格隔离），禁止命令执行，不纳入 Everything 持续监控，单根离线时仅该网络目录返回 503 而不阻塞启动或影响本机磁盘；注意 SMB 客户端无法检测共享服务器端的符号链接或阻止共享主机侧并发修改）。
-- **每工作区独立写受限沙箱**：命令执行支持 Windows、Linux 与 macOS 且默认关闭，需在「文件权限」开启并至少授权一个可读写的项目范围后才会向 Muse 公布命令工具（开启后请重新复制接入说明发给 Muse）。Windows 采用 `CreateRestrictedToken(WRITE_RESTRICTED)` + 每工作区 SHA-256 派生 SID + `JobObject` 硬限制，锁定工作区内 `.git/hooks` 与 `.git/config` 不可写并在运行期间以不可继承守卫句柄阻止重命名/删除 `.git` 及 hooks（注意受限令牌仍含 `Everyone`/`RESTRICTED` SID，对二者可写的位置同样可写）；Linux 优先采用 `bubblewrap`（只读根文件系统、仅工作区与隔离临时目录可写、`--unshare-pid --die-with-parent`、锁死 `.git/hooks` 只读并遮蔽 `~/.muse-bridge` / `~/.ssh` 等敏感目录），在未装 `bwrap` 或非特权 userns 受限时自动回退至内核原生 Landlock LSM（Kernel ≥ 5.13）；macOS 基于系统内置 `/usr/bin/sandbox-exec`（Seatbelt）动态生成写受限配置（默认拒绝全盘写入、仅放行当前工作区与单任务临时目录、锁死 `.git/hooks` 与 `.git/config` 不可写并禁止重命名/删除或覆写 `.git`、拦截 `LaunchAgents`/`LaunchDaemons` 写入，并遮蔽 `~/.muse-bridge`、`~/.ssh`、`~/Library/Keychains` 等敏感目录）；Linux 与 macOS 均配合独立进程组（`setsid`/`killpg`）清理整棵子进程树；所有平台均禁止直接对盘符或 `/` 根目录执行、剥离内部与凭证类环境变量、沙箱不可用时严格失败收口（绝不静默降级无沙箱）。
-  - 沙箱检测失败时，命令执行会暂停。可在「文件权限」中重新检测，或重启 MuseLink。检测通过后，只有原先开启的命令执行会自动恢复。
-- **三档风险分流、跨设备远程审批与限时免审批**：
-  - **自动放行**：项目内常见只读与标准开发构建/测试命令（如 `git status`/`diff`/`log`、`cargo test`/`check`、`pnpm build`、`pytest` 等），快速命令在短等待内直接返回 HTTP 200 与完整输出；纯只读直调命令不触碰工作区写权限。
-  - **项目会话免打扰与只读系统诊断**：首次在某项目目录内使用受控 Shell（Windows `powershell`/`cmd`，Linux `sh`/`bash`，macOS `zsh`/`bash`/`sh`）、纯只读系统诊断（如 Windows `sc query`/`reg query`/`wevtutil qe`、Linux `systemctl status`/`journalctl`、macOS `launchctl list`/`sw_vers`）、安装/变更依赖或 `git push` 时，自动唤醒本机审批窗（或推送至已配对的远程审批台；桌面端与网页端统一 3 分钟 / 180 秒未确认自动拒绝），支持通过 `GET /agent/v1/exec/<job_id>?wait_ms=20000` 长轮询实时感知结果，可选择「仅允许这一次」或「本次会话允许该项目」（4 小时有效、按目录严格隔离，可在「文件权限 → 收回会话授权」一键撤销）。
-  - **强制单次确认**：触碰敏感目录（含 `.git/hooks`、`~/.ssh`、`~/.muse-bridge`、`~/Library/Keychains`、`LaunchAgents` 等）、命令含跨目录路径（`..`）、强制推送、递归/强制删除、系统修改与提权工具（如 `sudo`/`systemctl restart`/`launchctl unload`/`security`/`osascript`）、混淆脚本、远程下载即执行（download cradle）或显式请求 `unsandboxed` 时，始终要求单次确认，不提供会话免打扰。
-  - **跨设备远程审批控制台与带外零信任隔离（`/approval`，默认关闭）**：可在 Windows / Linux / macOS「文件权限」按需开启（关闭时全部 `/approval/*` 返回 404）。其安全设计遵循「带外凭证隔离 + 最小权限」原则：
-    - **双向凭证隔离**：`/approval/*` 强制拒绝任何携带 `Authorization` 头的请求，Muse 持有的 `mfa_` 专用令牌**绝对无法访问审批台、自批命令或开启免审批**；反之，审批端浏览器仅使用独立 `HttpOnly; SameSite=Strict`（HTTPS 下附加 `Secure`）会话 Cookie（`mas_`），无法调用任何 `/agent/v1/*` 文件或命令接口。
-    - **防爆破、防 CSRF / XSS / 点击劫持**：通过本机生成的 3 分钟高熵一次性内存配对码绑定浏览器（用后即焚、带失败限流锁定）；全部写请求强制校验 `X-MuseLink-CSRF` 自定义头与 `Sec-Fetch-Site` / `Origin` 同源核对，并附加严格 CSP、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff` 与 `Cache-Control: no-store`；磁盘文件 `remote-approval.json` 仅存加盐哈希及 100,000 次迭代独立确认密码（PIN）哈希，纳入敏感路径保护（AI 不可读）并对审计日志中的 `mas_` 自动脱敏。
-    - **L1 只收不扩边界与推荐组合**：**官方推荐组合为「Tailscale Serve（仅 Tailnet 内网）+ 独立高风险确认密码（PIN）」**；若使用公网隧道（Funnel / Cloudflare），`/approval` 配对页公网可达，务必开启独立高风险确认密码（连接页与远程审批设置页也会主动提示）。远程审批台支持「远程优先 / 仅远程 / 双端提醒」路由（远程优先在主窗口隐藏时不抢本机焦点、无远程在线时回退本机弹窗；仅远程不回退本机弹窗）、高风险确认密码（批准高风险/非沙箱命令或远程开启完全放行时必验 PIN，拒绝与紧急停用免 PIN 秒生效）以及 L1 紧急停用单个 Muse 令牌，**严禁远程新增或扩大本机 `AccessPolicy` 授权目录**。
-    - 「远程优先」在最后一个远程客户端断开后等待 6 秒。若仍未重连，本机会为尚未处理、未过期且未提醒过的审批补发一次提醒。「仅远程」不会补发。
-  - **限时免审批**只在打开弹窗时预选 Muse。刷新不会补选，改变对象、档位或时长后需要重新确认。可选 15、30、60 分钟或输入 1–24 的整数小时。多选时切换到完全放行，需重新选择一个 Muse。
-    - 沙箱内免审批支持多选，也可输入 1–7 的整数天数。超过 24 小时需等待 5 秒并再次输入天数，远程端还会校验已设置的 PIN。完全放行每次只能选择一个 Muse，最长 24 小时，超过 4 小时需再次输入小时数。
-    - 桌面和远程网页的「全选」只收回勾选时的授权。新增、续期、换档或过期后重新建立的授权及其任务不受影响。收回时默认勾选「同时中止运行中命令」（可按需取消），清除 4 小时项目会话授权可按需勾选。
-    - 授权仅存于内存，双端显示倒计时。到期由单调时钟和系统时间共同判断并记录审计日志。重启、更新、暂停连接、关闭命令执行或停用相应令牌都会清除相关授权。
-- **紧急中止与审计清理**：关闭命令执行开关或暂停连接时会立即中止全部运行中命令与待审批请求并强杀进程树；停用、轮换或撤销单个 Muse 专用令牌时仅精准中止该令牌名下的作业与会话，不影响其他已接入的 Muse；保存并收紧文件权限时，也会立即终止失去授权项目的运行中命令（含子进程）并撤销其审批与会话（已写入内容不会回滚，其他仍获授权的项目继续运行）。审计与运行日志自动脱敏 `mfa_` 专用令牌并记录调用令牌来源，在「日志」页默认提供「全部类型」合并时间线并折叠连续成功健康探测，支持按 **Muse 来源**以及「文件操作」「命令执行」「审批记录」（含审批与限时授权过期记录）、「访问日志」与「运行日志」筛选并导出 CSV/JSONL；应用退出时通过 Windows JobObject 自动回收托管的 `Everything.exe`、`cloudflared` 与命令子进程。
-- **权限切换与旧版 `/api` 兼容**：首次保存文件授权时，Muse 默认可搜索、读取和写入所选范围。切换到指定文件夹时，只保留原授权范围覆盖的操作；从文件夹切换到磁盘时，需要确认对所选磁盘启用全部操作。早期 File Bridge 兼容接口（`/api/*`）默认关闭（全部 `/api/*` 返回 404 且不再自动生成旧版令牌，公网入口仅暴露 `/agent/v1`；纯旧版 File Bridge 存量用户升级后自动保持开启）；如需兼容可在「设置 → 兼容性」按需开关，旧接口仅限于已保存的指定文件夹或既有旧配置（不影响新版 Muse 整机授权），继续遵守旧版只读配置，且旧版 `/api/write` 须显式传入字符串 `content`（空文件请传 `"content": ""`）。
-- **连接与多 Muse 令牌管理**：单台电脑支持为多个 Muse 分别创建独立专用令牌（磁盘仅保存 SHA-256 哈希，明文仅在新建或单令牌轮换时一次性展示并支持隐私剪贴板复制；存量旧版 `agent-token` 升级后自动无感迁移），每个令牌可独立限定操作开关与目录子集、独立启停/轮换/撤销，并通过 `POST /agent/v1/client/identity` 自动同步 Muse 名称（本机仅编辑不可被 AI 篡改的备注，审批弹窗与审计日志同步展示）；已认证的 Muse 内置支持受控隔离的排障诊断日志接口 `GET /agent/v1/logs`（无需额外配置；绝不开放 `~/.muse-bridge` 原始日志文件，审计日志严格按当前 `token_id` 隔离并剔除 `/approval/*`、其他令牌与远程设备标识，运行日志仅返回白名单分类的脱敏隧道/索引/健康事件，单次限 30–50 条且 ≤ 32 KiB）。在 Linux 与 macOS 上，凭证目录（`0700`）与令牌文件（`0600`）仅允许当前用户访问。本机与入口探测使用独立的内存态短效探针凭证请求 `GET /agent/v1/health`（仅放行健康检查，不受授权目录数量影响）；已认证的 Muse 可通过只读接口 `GET /agent/v1/connection` 查询当前连接方式、暴露面（`tailnet` / `public`）、HTTPS 端口、`tailscale_cli_ready` / `cloudflare_configured` 就绪标记及远程审批/PIN 状态（绝不返回域名、隧道 ID 或本机路径），也可通过 `POST /agent/v1/connection/switch-request` 发起受控通道切换请求（严禁 AI 静默切换：一律返回 `202 Accepted` 并在电脑端弹出专用本机确认窗，用户确认后延迟 ~500ms 执行；Cloudflare 尚未在本机配置时返回 `409` 分步引导用户在本机「连接」页完成命名隧道向导，绝不经 AI 传递凭据；切回 Tailscale 时保留已配置的 Cloudflare 命名隧道参数）；临时断网或工具未就绪时会以最长 2 分钟的退避间隔持续尝试恢复，端口或映射冲突会暂停自动重试并在处理后可通过「立即重试」恢复。Cloudflare 命名隧道会通过本地 `/ready` 确认边缘连接就绪，并在「连接」页分别展示进程状态、边缘连接、本机验证时间与脱敏错误分类（原始工具输出不写入日志）。若 Muse 云电脑已加入与本机相同的 Tailscale 网络且不希望暴露公网，可在「连接」页切换为 **Tailscale Serve（仅 Tailnet 内网）**；否则请使用 Tailscale Funnel 或 Cloudflare 命名隧道。Tailscale Funnel 支持 `443`（默认）、`8443`、`10000` 端口，Tailscale Serve 支持自定义 HTTPS 端口（`1–65535`），方便与同机其他 Tailscale 服务共存（若所选端口已手动配置同目标 `tailscale serve`，Funnel 模式会拒绝自动升级为公网并提示切换；Serve 模式同样拒绝接管已开启公网 Funnel 的入口；已存在的同模式同目标手动映射会被借用，暂停或退出时仅停用本地 API 并保留手动或被外部修改的映射）。Cloudflare 命名隧道需要账户下的可用域名，切换提供方或端口导致连接地址变化时需更新 Muse 中的连接地址。
-- **文件大小限制、大文件读取与条件写入**：新版 `/agent/v1/read` 整文件 JSON 读取上限为 **10 MiB**，并在读取与 `/agent/v1/write` 写入响应中返回内容哈希 `edit_version`；编辑已有文件时可传入 `if_version`，同一 MuseLink 实例内并发冲突将返回 HTTP 412 提示先重读再合并（外部本机编辑器不参与此提交锁）。同时支持 `offset`/`limit` 分片读取（对文件总大小**无硬上限**，JSON 单片默认 2 MiB、上限 4 MiB，配合 `if_match` / `ETag` 防止中途变更）以及 `raw=1` 原始二进制直传（无 Base64 膨胀，单次上限 32 MiB，超过 4 MiB 推荐按 4 MiB 分片，兼顾速度与隧道稳定性）。单文件写入上限为 **10 MiB**，旧版 `/api/read` 保持 **2 MiB** 以兼容 v0.3 协议。
-
-## 常见问题
-
-### Muse 自己不能访问我电脑上的文件，为什么需要 MuseLink？
-
-Muse 运行在云端，本身碰不到你本地的文件和开发环境。MuseLink 在你自己的电脑上运行一个受控本地服务，经加密隧道把你授权范围内的文件与命令能力开放给 Muse，授权范围之外一律拒绝（详见 [使用指南](#使用指南) 与 [权限与连接边界](#权限与连接边界)）。
-
-### 需要公网 IP 或者做端口映射吗？
-
-不需要。连接通过 Tailscale Funnel、Tailscale Serve 或自有域名 Cloudflare 命名隧道打通。如果你不想把入口暴露到公网，只要运行 Muse 的云电脑已加入同一个 Tailnet，就可以选择 Tailscale Serve，入口只存在于你的 Tailnet 内网（详见 [权限与连接边界](#权限与连接边界)）。
-
-### 会经过第三方中转服务器或收集我的数据吗？
-
-不会。MuseLink 采用 MIT 协议开源，完全运行在你自己的电脑上，没有自建云端中转或遥测服务；你的文件与命令流量仅经你自主选择的 Tailscale 或 Cloudflare 加密通道在你的电脑与 Muse 之间传输。
-
-### 使用 MuseLink 会影响我的 Muse 账号吗？
-
-MuseLink 不接触你的 Muse 账号。它通过 Muse 官方自定义连接器接入，本地只保存你为每个 Muse 签发的专用访问令牌哈希；不保存账号密码、不模拟登录、不调用非官方接口。账号层面的风险不在这条链路上。需要你自己管好的是本地这一侧：令牌不要外泄；公网入口（Funnel / Cloudflare 隧道）只在需要时开启；能用 Tailnet 内网（Serve）时优先用 Serve（详见 [安全边界](#安全边界) 与 [权限与连接边界](#权限与连接边界)）。
-
-### 令牌是怎么保存的？泄露了怎么办？
-
-磁盘上只保存令牌的 SHA-256 哈希，明文仅在新建或单令牌轮换时展示一次，日志也会自动脱敏。每个 Muse 使用独立令牌并可单独限定操作开关与树形子目录范围；一旦怀疑泄露，随时可以单独停用、轮换或撤销该令牌，不影响其他 Muse 的接入（详见 [权限与连接边界](#权限与连接边界)）。
-
-### 沙箱起不来的时候，会降级成没有沙箱直接运行吗？
-
-不会。Linux 在未安装 `bubblewrap` 或用户命名空间受限时会自动回退至内核原生 Landlock LSM（Kernel ≥ 5.13）；如果任一平台（Windows / Linux / macOS）没有任何可用沙箱后端，命令会直接被拒绝执行，绝不静默降级为无沙箱运行（详见 [权限与连接边界](#权限与连接边界)）。
-
-### Muse 能自己批准命令或扩大授权目录吗？
-
-不能。跨设备远程审批台（`/approval`）默认关闭（返回 404），开启后走完全独立的带外会话通道并强制拒绝携带 Muse 令牌的请求；反过来，审批端浏览器会话也调用不了任何文件或命令接口。同时远程端严格遵循「只收不扩」边界，不能远程新增或扩大本机已授权的目录范围（详见 [权限与连接边界](#权限与连接边界)）。
-
-### 多台电脑可以同时接入吗？
-
-可以。你可以同时在 Windows、Linux 与 macOS 电脑上运行 MuseLink；每台设备拥有独立的名称、连接器与专用令牌，在 Muse 里按设备名点名即可精准调度，不会串台（详见 [使用指南](#使用指南)）。
-
-### 命令执行默认是开着的吗？
-
-不是。Windows、Linux 与 macOS 三端均支持受控命令执行，但默认全部关闭；只有当你在本机「文件权限」主动开启并至少授权一个可读写的项目目录后，MuseLink 才会向 Muse 公布命令能力（详见 [权限与连接边界](#权限与连接边界)）。
-
-### 在沙箱里运行 Playwright / Puppeteer 等多进程工具报「拒绝访问」怎么办？
-
-写受限沙箱默认面向常规单进程及工作区内命令；需要拉起外部驱动或子进程的多进程运行时（如 Playwright、Puppeteer、Electron 等）被沙箱拦截属于预期安全边界，不应放宽沙箱隔离。请在 `POST /agent/v1/exec` 中显式传入 `"unsandboxed": true` 并经本机或远程审批确认后以非沙箱模式运行；MuseLink 也会在检测到此类拦截时通过 `sandbox_hint` 字段主动提示切换（详见 [权限与连接边界](#权限与连接边界)）。
-
-### 使用 Tailscale Serve 时，本机显示正常连接但 Muse 连不上或报空回复断开怎么办？
-
-请按以下顺序排查：① **Muse 侧代理路由（最优先）**——若 Muse 运行在带 HTTP 代理的沙箱或云端环境中，访问 `*.ts.net` 地址可能需要走该环境为 Tailnet 预留的专用代理路由或端口，而不是默认外网出口；走错默认出口时常见现象是连接被远端无响应断开（如 `RemoteDisconnected` / `Empty reply`），表现极像电脑离线或应用未运行，应先核对代理路由再判断设备状态；② **Tailnet 与证书配置**——确认 Muse 与本机已加入同一 Tailnet，且 Tailscale 管理台已开启 MagicDNS 与 HTTPS Certificates；③ **本机服务状态**——在 MuseLink「连接」页核对服务处于「已连接」状态、HTTPS 端口与 Muse 中配置的地址一致（详见 [权限与连接边界](#权限与连接边界)）。
-
-### 本机入口自检失败，或 Tailscale 提示 Out of sync / 接入后突然掉线怎么办？
-
-先区分两类常见原因：① **本机自检未能确认不等于对端不可达**——本机访问自己的 `*.ts.net` 地址常受本机代理/VPN 路由或家用路由器不支持 NAT 回流影响，即使本机自检未能确认，Muse 从外部或同 Tailnet 仍可能正常连入；可直接跳过自检交由 Muse 实测，收到真实 Muse 调用后状态会自动转为「已确认可达」。② **本机代理/VPN 影响了 Tailscale 同步**——若 Tailscale 出现 `Out of sync`、无法连接协调服务器或连接一段时间后超时掉线，请检查本机的代理/VPN 环境（包括但不限于 TUN 模式、所用节点对协调服务器的连通性与分流规则）；必要时为 Tailscale 配置直连放行（优先放行 `tailscaled` / `tailscale` / `tailscale-ipn` 进程、排除或直连 `100.64.0.0/10` 网段、直连 `tailscale.com` 与 `tailscale.io` 域名，详见 [权限与连接边界](#权限与连接边界)）。
-
-### macOS 提示「已损坏」或被 Gatekeeper 拦截怎么办？
-
-由于 macOS 预构建包目前尚未经 Apple Developer ID 签名与公证，从浏览器下载后首次打开会被系统拦截。先双击尝试打开一次后前往 **系统设置 → 隐私与安全性** 点击 **仍要打开**；若在 macOS Sequoia（15+）仍提示已损坏，在终端执行一次 `xattr -dr com.apple.quarantine /Applications/MuseLink.app` 即可（详见 [下载与安装](#下载与安装)）。
-
-## 从源码构建
-
-安装前端依赖后，运行 `pnpm -C muse-connector test:reliability` 可用 Chrome 验证桌面与远程页面交互。可通过 `CHROME_PATH` 指定 Chromium 可执行文件。测试使用模拟数据，无需启动 Tauri。
-
-### Windows
-
-准备 Windows、WebView2、Node.js 22.12 或更新版本、pnpm、Rust MSVC 工具链与 Visual Studio C++ Build Tools。在仓库根目录运行下面的命令启动开发环境。
-
-```powershell
-pnpm -C muse-connector install --frozen-lockfile
-pnpm -C muse-connector tauri dev
+```bash
+# dependencies chỉ cần khi BUILT từ source; chạy binary đã build chỉ cần runtime như bản gốc
+sudo dpkg -i MuseLink_0.6.5-timai.1_amd64.deb
+# (nếu báo busy: kill $(pgrep -x muse-connector) rồi chạy lại)
+dpkg-query -W muse-link   # → muse-link 0.6.5-timai.1
 ```
 
-开发模式使用独立的本机配置与模拟连接。以下命令用于构建前端、运行测试和生成 NSIS 安装包。
+Tải bản build sẵn ở [Releases](../../releases/tag/v0.6.5-timai.1) (`MuseLink-0.6.5-timai.1-linux-x64.deb`, SHA-256 công bố trong release note).
+
+### Bật/tắt auto-approve dài hạn
+
+```bash
+# BẬT: tạo marker rồi khởi động lại MuseLink (đóng tray + mở lại, hoặc kill process — autostart respawn)
+touch ~/.muse-bridge/autoexec-full
+
+# TẮT ngay:
+rm ~/.muse-bridge/autoexec-full
+# grant đang chạy trong RAM vẫn còn tới khi bấm Revoke (banner đỏ đầu app) hoặc restart app
+```
+
+Không có marker = hành vi như upstream, chỉ khác trần chọn tới 365 ngày trong dialog **Grant auto-approve** (tab File Access). Banner đỏ `Full auto-approve: <Muse> · 365d` là trạng thái đang bật.
+
+### Cấp grant qua dialog (không dùng marker)
+
+File Access → mục Command Authorization → **Grant** → chọn tier:
+- *Sandboxed*: chỉ tự duyệt lệnh an toàn/đã duyệt theo folder — tối đa 365 ngày
+- *Full*: tự duyệt **mọi** lệnh kể cả ngoài sandbox cho token đó — tối đa 365 ngày, bắt buộc gõ xác nhận số ngày/giờ, có countdown 5s
+- Custom Days nhập 1–365. Sau hạn, grant tự hết; Revoke bất cứ lúc nào.
+
+### Bảo mật khi dùng từ xa
+
+- Muse ở ngoài tailnet: Tailscale **Funnel** (public) — lớp chắn duy nhất sau tunnel là Bearer token. Muse ở cùng tailnet: dùng **Tailscale Serve** (tailnet-only) — an toàn hơn hẳn.
+- Remote Approval Console (duyệt lệnh từ thiết bị khác): File Access → Remote Approval → pairing code + PIN.
+- Token hiển thị 1 lần trong GUI; đĩa chỉ giữ hash. Thu hồi token = Revoke grant của token đó trước.
+
+## Build từ source
+
+Clone, rồi build **trên từng hệ điều hành đích** (Tauri không cross-compile deb/nsis/dmg):
+
+```bash
+git clone https://github.com/timaivn/muselink-365 && cd muselink-365
+git checkout release/0.6.5-timai.1
+```
+
+Prerequisites chung: **Rust stable** (`rustup`), **Node ≥ 22**, **pnpm ≥ 11** (`corepack enable && corepack prepare pnpm@11.7.0 --activate`).
+
+### Linux (deb/appimage) — Debian 13 / Ubuntu 22.04+
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential pkg-config file patchelf zsync \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+  librsvg2-dev libsoup-3.0-dev libxdo-dev libssl-dev
+pnpm -C muse-connector install --frozen-lockfile
+pnpm -C muse-connector tauri build --bundles deb   # hoặc appimage
+# artifact: muse-connector/src-tauri/target/release/bundle/deb/MuseLink_0.6.5-timai.1_amd64.deb
+```
+
+### Windows (NSIS installer)
+
+Cần: **Visual Studio Build Tools (Desktop C++)**, **WebView2 Runtime** (Win 11 có sẵn), Rust MSVC toolchain (`rustup default stable-msvc`). PowerShell:
 
 ```powershell
-pnpm -C muse-connector build
-cargo test --manifest-path muse-connector/src-tauri/Cargo.toml --locked
+corepack enable; corepack prepare pnpm@11.7.0 --activate
+pnpm -C muse-connector install --frozen-lockfile
 pnpm -C muse-connector tauri build --bundles nsis
+# artifact: muse-connector\src-tauri\target\release\bundle\nsis\MuseLink_0.6.5-timai.1_x64-setup.exe
 ```
 
-安装包输出在 `muse-connector/src-tauri/target/release/bundle/nsis/`。如未配置更新签名私钥 `TAURI_SIGNING_PRIVATE_KEY`，本地构建未签名安装包请附加 `--config '{\"bundle\":{\"createUpdaterArtifacts\":false}}'`；如只需 EXE，运行 `pnpm -C muse-connector tauri build --no-bundle`，输出为 `muse-connector/src-tauri/target/release/muse-connector.exe`。
+### macOS (dmg)
 
-### Linux
-
-需要 Rust 工具链、Node.js 22.12 或更新版本、pnpm，以及系统依赖包：`build-essential`、`pkg-config`、`libwebkit2gtk-4.1-dev`、`libgtk-3-dev`、`libayatana-appindicator3-dev`、`librsvg2-dev`、`libsoup-3.0-dev`、`libxdo-dev`、`libssl-dev`。在 Debian/Ubuntu 上可执行：
-
-```bash
-sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev \
-  libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev libxdo-dev libssl-dev
-```
-
-在仓库根目录运行：
+Cần: Xcode Command Line Tools (`xcode-select --install`), Rust, pnpm. Build trên máy Mac (Apple Silicon/Intel tương ứng):
 
 ```bash
 pnpm -C muse-connector install --frozen-lockfile
-pnpm -C muse-connector build
-cargo test --manifest-path muse-connector/src-tauri/Cargo.toml --locked
-pnpm -C muse-connector tauri build --no-bundle
+pnpm -C muse-connector tauri build --bundles dmg,app
+# artifact: muse-connector/src-tauri/target/release/bundle/dmg/MuseLink_0.6.5-timai.1_aarch64.dmg
 ```
 
-发布二进制位于 `muse-connector/src-tauri/target/release/muse-connector`。本地界面开发同样使用 `pnpm -C muse-connector tauri dev`（与 Windows 相同的隔离配置）。
+Lưu ý: bản build của ta **không ký code-sign / notarize** → macOS sẽ chặn Gatekeeper (`xattr -dr com.apple.quarantine` hoặc chuột-phải → Open). Không cần `TAURI_SIGNING_PRIVATE_KEY` vì fork này đã tắt `createUpdaterArtifacts` (upstream bắt buộc key cho updater).
 
-**配置：** 在 Linux 上安装 Tailscale 后，需执行一次 `sudo tailscale set --operator=$USER`，否则应用无法配置 Funnel（serve 配置会被拒绝）。
+Test trước khi phát hành: `cargo test --locked --manifest-path muse-connector/src-tauri/Cargo.toml` (kỳ vọng 262 passed).
 
-**沙箱命令执行：** Linux 已支持受控命令执行与跨设备远程审批（默认关闭）。推荐安装 `bubblewrap`（`sudo apt install bubblewrap`）以启用完整的只读根挂载、PID 隔离、`.git/hooks` 锁定与敏感目录遮蔽；若系统未安装 `bubblewrap` 或用户命名空间受限，将自动回退至内核原生 Landlock LSM（Kernel ≥ 5.13）；两者均不可用时严格拒绝执行。
+## Kiểm thử đã chạy trên fork (Linux, Debian 13)
 
-### macOS
+- `cargo test --locked`: 262/262 pass (2 test upstream adapt theo trần 365d)
+- GUI: dialog Custom Days 1–365 cho cả Sandbox lẫn Full
+- Live: bật marker → restart app → banner `Full auto-approve: <Muse> · 365d` xuất hiện; lệnh Muse gửi về (`uname -a`, `orca --version`, …) chạy **không duyệt**, audit ghi `[auto]`
+- Updater: không còn kiểm tra bản mới, nút update trả lỗi "disabled in this build"
 
-需要 Rust 工具链、Node.js 22.12 或更新版本、pnpm，以及 Xcode Command Line Tools（`xcode-select --install`）。在仓库根目录运行：
+## ⚠ Rủi ro — chấp nhận có chủ đích
+
+Bất kỳ bên nào cầm token `mfa_` (Muse cloud, tiến trình local đọc được cấu hình Muse) chạy được **mọi lệnh không qua duyệt** trong thời gian grant/marker tồn tại. Còn lại: deny-list file nhạy cảm, sandbox cho lệnh tier thấp, audit đầy đủ. Máy chung hoặc máy có data nhạy cảm → **không dùng marker**, chỉ dùng grant dialog với hạn mức ngắn và Remote Approval.
+
+## Rollback về bản chính thức
 
 ```bash
-pnpm -C muse-connector install --frozen-lockfile
-pnpm -C muse-connector build
-cargo test --manifest-path muse-connector/src-tauri/Cargo.toml --locked
-pnpm -C muse-connector tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+rm -f ~/.muse-bridge/autoexec-full
+sudo dpkg -i MuseLink-0.6.5-linux-x64.deb   # tải từ release gốc của Aenvo/MuseLink
 ```
 
-应用包输出在 `muse-connector/src-tauri/target/release/bundle/macos/`。如只需二进制，运行 `pnpm -C muse-connector tauri build --no-bundle`，输出为 `muse-connector/src-tauri/target/release/muse-connector`。本地界面开发同样使用 `pnpm -C muse-connector tauri dev`（与 Windows 相同的隔离配置）。
+## Tài liệu thêm
 
-**配置：** 从官网或 Mac App Store 安装 Tailscale 应用并登录即可；应用会自动发现应用包内的命令行工具（`/Applications/Tailscale.app/Contents/MacOS/Tailscale`），Homebrew 安装的 `tailscale` / `cloudflared`（`/opt/homebrew/bin`）同样会被发现。使用「管理本机磁盘（整机授权）」访问桌面、文稿或下载等受保护目录时，请在系统弹窗中点击允许，或在「系统设置 → 隐私与安全性」为 `MuseLink` 授予对应权限或「完全磁盘访问权限」。
+- `muse-connector/docs/fork-timai.md` — bản tóm tắt patch cho maintainer
+- `docs/spec-muse-connector.md` — đặc tả giao thức `/agent/v1` + thiết kế **đa thiết bị / đa MuseAI** (hub connector, lead-worker, file-protocol) khi bạn muốn build connector riêng hoặc mở rộng fleet
+- Phân tích kiến trúc gốc có line-reference (bản đầy đủ có trong repo upstream tại tag `v0.6.5`)
 
-**沙箱命令执行：** macOS 已支持受控命令执行与跨设备远程审批（默认关闭），内置基于系统 `/usr/bin/sandbox-exec`（Seatbelt）的写受限沙箱（无需额外依赖），自动限制写入范围在授权工作区与单任务临时目录内、锁死 `.git/hooks` 与 `.git/config` 并遮蔽 `~/.muse-bridge` / `~/.ssh` / `~/Library/Keychains` 等敏感目录；从访达或 Dock 启动时也会自动补全 Homebrew（`/opt/homebrew/bin`）、`/usr/local/bin`、`~/.cargo/bin` 等常见开发工具路径。
+## License
 
-**提示：** macOS 预构建包目前未签名、未公证，从浏览器下载后首次打开会被 Gatekeeper 拦截（请按上方「下载与安装」中的两步指引放行），也可直接按本节步骤本地从源码构建。
-
-## 社区
-
-本项目链接认可 [LINUX DO](https://linux.do/) 社区，并在社区分享与交流。使用提问、交流讨论与功能想法欢迎前往 [GitHub Discussions](https://github.com/Aenvo/MuseLink/discussions)，已确认的程序缺陷与兼容性问题请通过 [GitHub Issues](https://github.com/Aenvo/MuseLink/issues) 提交。
-
-## 许可证与致谢
-
-本项目采用 [MIT License](./LICENSE) 开源。旧版文件接口基于 [muse-file-bridge](https://github.com/TTNAN/muse-file-bridge) v0.3 协议；第三方许可与随包组件声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+MIT — theo upstream Aenvo/MuseLink (xem `LICENSE`). Fork giữ nguyên giấy phép gốc.
