@@ -1048,8 +1048,9 @@ pub async fn install_update(
     runtime: State<'_, UpdaterRuntime>,
 ) -> Result<(), String> {
     // timai fork: in-app update installation disabled (see spawn_background_checker).
-    return Err("In-app updates are disabled in this build (timaivn fork). Install the official .deb manually to upgrade or roll back.".to_owned());
-    #[allow(unreachable_code)]
+    if !debug_install_qa_enabled() {
+        return Err("In-app updates are disabled in this build (timaivn fork). Install the official .deb manually to upgrade or roll back.".to_owned());
+    }
     if !debug_install_qa_enabled() {
         state.profile.require_production()?;
     }

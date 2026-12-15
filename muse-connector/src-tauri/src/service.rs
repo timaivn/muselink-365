@@ -7127,12 +7127,13 @@ mod tests {
         let origin = format!("http://127.0.0.1:{port}");
 
         // 1) Duration caps & Tier 3 single-token floor
+        // (timai fork: caps raised to 365d for both tiers)
         assert!(
             controller
                 .grant_timed_auto_approve_batch(
                     &[tok_a.token.id.clone()],
                     TimedGrantTier::Sandbox,
-                    7 * 86400 + 1,
+                    365 * 86400 + 1,
                 )
                 .is_err()
         );
@@ -7141,7 +7142,7 @@ mod tests {
                 .grant_timed_auto_approve_batch(
                     &[tok_a.token.id.clone()],
                     TimedGrantTier::Full,
-                    24 * 3600 + 1,
+                    365 * 86400 + 1,
                 )
                 .is_err()
         );

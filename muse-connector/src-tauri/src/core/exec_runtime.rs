@@ -944,7 +944,7 @@ impl ExecRuntime {
                         duration_sec: SEED_SECS,
                         created_at: created_at.clone(),
                         expires_at: Instant::now() + delta,
-                        expires_at_ms: epoch_ms_after(SEED_SECS),
+                        expires_at_ms: epoch_ms_after(delta),
                         granted_by: "timai_autostart".to_owned(),
                     },
                 );
