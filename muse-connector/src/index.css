@@ -3,25 +3,32 @@
 
 :root, .dark {
   color-scheme: dark;
-  --background: #000000;
+  --background: #080808;
+  --surface-rail: #0a0a0a;
   --foreground: #fafafa;
-  --card: #181818;
+  --card: #0f0f10;
   --card-foreground: #fafafa;
-  --popover: #181818;
+  --popover: #141416;
   --popover-foreground: #fafafa;
+  --tooltip-bg: #0a0a0c;
+  --tooltip-fg: #fafafa;
+  --tooltip-border: rgba(255, 255, 255, 0.24);
   --primary: #ededed;
   --primary-foreground: #101010;
-  --secondary: #272727;
+  --secondary: #1d1d20;
   --secondary-foreground: #fafafa;
-  --muted: #222222;
-  --muted-foreground: #a3a3a3;
-  --accent: #313131;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #26262a;
   --accent-foreground: #fafafa;
   --destructive: #ededed;
   --destructive-foreground: #101010;
-  --border: #343434;
-  --input: #404040;
-  --ring: #a3a3a3;
+  --border: #26262a;
+  --resize-border: #4d4d52;
+  --canvas-dot: #44444a;
+  --canvas-edge: #313133;
+  --input: #34343a;
+  --ring: #a1a1aa;
   --status-success: #4ade80;
   --status-warning: #facc15;
   --status-error: #f87171;
@@ -37,10 +44,15 @@
   --danger-border: #7f2e34;
   --danger-foreground: #fecaca;
   --warning-foreground: #fde68a;
+  --status-improve: #a78bfa;
+  --improve-surface: #2e1f47;
+  --improve-foreground: #ddd6fe;
   --checkbox-info: #1d70d7;
   --checkbox-danger: #ef4444;
-  --scrollbar-thumb: #737373;
-  --scrollbar-thumb-hover: #a3a3a3;
+  --scrollbar-thumb: var(--border);
+  --scrollbar-thumb-hover: var(--input);
+  --scrollbar-thumb-strong: #5c5c64;
+  --scrollbar-thumb-strong-hover: #85858f;
   --radius: 0.625rem;
   --chart-1: #ededed;
   --chart-2: #999999;
@@ -50,11 +62,15 @@
 }
 @theme inline {
   --color-background: var(--background);
+  --color-surface-rail: var(--surface-rail);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-tooltip-bg: var(--tooltip-bg);
+  --color-tooltip-fg: var(--tooltip-fg);
+  --color-tooltip-border: var(--tooltip-border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -66,6 +82,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-resize-border: var(--resize-border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-status-success: var(--status-success);
@@ -83,6 +100,9 @@
   --color-danger-border: var(--danger-border);
   --color-danger-foreground: var(--danger-foreground);
   --color-warning-foreground: var(--warning-foreground);
+  --color-status-improve: var(--status-improve);
+  --color-improve-surface: var(--improve-surface);
+  --color-improve-foreground: var(--improve-foreground);
   --color-checkbox-info: var(--checkbox-info);
   --color-checkbox-danger: var(--checkbox-danger);
   --text-caption: 0.8125rem;
@@ -92,6 +112,8 @@
   --text-base--line-height: 1.5;
   --color-scrollbar-thumb: var(--scrollbar-thumb);
   --color-scrollbar-thumb-hover: var(--scrollbar-thumb-hover);
+  --color-scrollbar-thumb-strong: var(--scrollbar-thumb-strong);
+  --color-scrollbar-thumb-strong-hover: var(--scrollbar-thumb-strong-hover);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -106,10 +128,27 @@
   * { @apply border-border; }
   html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body { @apply bg-background text-foreground text-sm; margin: 0; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+  /* 统一全仓 Lucide 图标线宽，对齐 Vercel Geist 细线精致感 */
+  svg.lucide { stroke-width: 1.6; }
   /* Without a CJK fallback per locale, Windows renders ja/ko text with Microsoft YaHei's Chinese glyph shapes. */
   :lang(ja) body { font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif; }
   :lang(ko) body { font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
   button, input, select { font: inherit; }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([data-disabled]),
+  [role="switch"]:not(:disabled),
+  [role="menuitem"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  [role="checkbox"]:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
   ::selection { background: var(--primary); color: var(--primary-foreground); }
   :focus-visible:not(:is(input, textarea, select, [contenteditable="true"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], [data-slot="button"], [data-slot="switch"], [data-slot="badge"])) { outline: 2px solid var(--ring); outline-offset: 3px; }
   /* The selected tab is its own focus indicator. Keep keyboard focus visible
@@ -128,14 +167,13 @@
 }
 /* Portaled dialogs, selects and horizontal tables share the app scrollbar.
    The page itself uses the existing Radix ScrollArea hover scrollbar. */
-::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-thumb {
   background: transparent;
-  border: 3px solid transparent;
+  border: 0;
   border-radius: 999px;
-  background-clip: padding-box;
 }
 html:hover::-webkit-scrollbar-thumb, html:hover *::-webkit-scrollbar-thumb {
   background-color: var(--scrollbar-thumb);
@@ -147,11 +185,9 @@ html:hover::-webkit-scrollbar-thumb:hover, html:hover *::-webkit-scrollbar-thumb
   overscroll-behavior: contain;
 }
 .app-shell { --app-gutter: 24px; width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: var(--app-gutter); }
-.app-header { padding-top: var(--app-gutter); padding-bottom: 16px; }
-.app-navigation { padding-bottom: 16px; }
 .app-scroll > [data-slot="scroll-area-viewport"] { scroll-padding-block-end: var(--setup-guide-space, 0px); overscroll-behavior: contain; }
-.app-page { padding-block: 8px calc(var(--app-gutter) + var(--setup-guide-space, 0px)); }
-.page-stack { display: flex; flex-direction: column; gap: 24px; }
+.app-page { padding-block: 24px calc(var(--app-gutter) + var(--setup-guide-space, 0px)); }
+.page-stack { display: flex; flex-direction: column; gap: 20px; }
 .detail-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); row-gap: 20px; column-gap: 24px; }
 .detail-grid > div { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .detail-grid dt { font-size: var(--text-caption); line-height: 1.6; }

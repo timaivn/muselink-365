@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
 import FileAccessPanel from "@/components/file-access-panel";
-import RemoteApprovalPanel from "@/components/remote-approval-panel";
 import { GrantTime } from "@/components/grant-time";
 import RevokeTimedGrantsDialog, { reportRevocation } from "@/components/revoke-timed-grants-dialog";
 import RunningJobsPopover from "@/components/running-jobs-popover";
@@ -13,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Notice, type Confirmation } from "@/components/feedback";
-import type { BridgeModel, RevokeTimedOutcome } from "@/lib/use-bridge";
+import type { BridgeModel, RevokeTimedOutcome, TimedGrantTier } from "@/lib/use-bridge";
 
 const SESSIONS_PAGE_SIZE = 6;
 
@@ -24,7 +23,6 @@ export default function Roots({
   onAccessSaved,
   confirm,
   onManageTokens,
-  onOpenConnection,
 }: {
   bridge: BridgeModel;
   guided: boolean;
@@ -32,10 +30,10 @@ export default function Roots({
   onAccessSaved: () => void;
   confirm: (value: Confirmation) => void;
   onManageTokens: () => void;
-  onOpenConnection?: () => void;
 }) {
   const { t } = useLanguage();
   const [timedOpen, setTimedOpen] = useState(false);
+  const [timedInitial, setTimedInitial] = useState<{ tokenId: string; tier: TimedGrantTier } | null>(null);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [revokePreselect, setRevokePreselect] = useState<string[] | null>(null);
   const [sessionPage, setSessionPage] = useState(1);
@@ -255,14 +253,14 @@ export default function Roots({
                       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <label htmlFor="auto-exec-switch" className="text-sm font-medium text-foreground">
-                            {t("允许 Muse 自动执行")}
+                            {t("允许 Muse 自动执行命令")}
                           </label>
                           <Badge variant="outline" className="border-status-warning text-status-warning">
                             {t("无需审批")}
                           </Badge>
                         </div>
                         <p className="text-caption text-muted-foreground">
-                          {t("开启后，指定 Muse 可在限定时间内按档位完成命令执行，无需审批（到期自动收回）")}
+                          {t("开启后，指定 Muse 可在限定时间内按档位自动执行受控命令，无需审批（到期自动收回，不影响协作任务）")}
                         </p>
                       </div>
                       <Switch
@@ -271,6 +269,7 @@ export default function Roots({
                         disabled={busy || (!hasActiveTimedGrants && (!execAvailable || !hasExecTokens))}
                         onCheckedChange={(next) => {
                           if (next) {
+                            setTimedInitial(null);
                             setTimedOpen(true);
                           } else {
                             setRevokePreselect(timedGrants.map(g => g.grant_id));
@@ -282,7 +281,7 @@ export default function Roots({
 
                     {!hasActiveTimedGrants && !execAvailable ? (
                       <div className="rounded-md border border-status-warning/40 bg-transparent px-3 py-2 text-caption text-status-warning">
-                        {t("当前「文件权限」里还没有同时允许「读取」和「写入」的文件夹，命令执行暂不可用。请先在上方启用搜索、读取和写入权限。")}
+                        {t("当前还没有同时允许「读取」和「写入」的文件夹，命令执行暂不可用。请先在上方启用搜索、读取和写入权限。")}
                       </div>
                     ) : !hasActiveTimedGrants && !hasExecTokens ? (
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-status-warning/40 bg-transparent px-3 py-2.5">
@@ -315,9 +314,22 @@ export default function Roots({
                                 <GrantTime snapshot={snapshot} expires={grant.expires_at_ms} mode="remaining" />
                               </span>
                             </div>
-                            <div className="flex shrink-0 items-center gap-3">
+                            <div className="flex shrink-0 items-center gap-2">
                               {grant.running_jobs > 0 ? (
                                 <RunningJobsPopover grant={grant} busy={busy} bridge={bridge} />
+                              ) : null}
+                              {execAvailable && execTokens.some((tok) => tok.id === grant.token_id) ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setTimedInitial({ tokenId: grant.token_id, tier: grant.tier });
+                                    setTimedOpen(true);
+                                  }}
+                                >
+                                  {t("调整")}
+                                </Button>
                               ) : null}
                               <Button
                                 size="sm"
@@ -358,7 +370,10 @@ export default function Roots({
                             variant="outline"
                             disabled={busy}
                             className="w-full border-dashed"
-                            onClick={() => setTimedOpen(true)}
+                            onClick={() => {
+                              setTimedInitial(null);
+                              setTimedOpen(true);
+                            }}
                           >
                             {t("+ 为其他 Muse 开启")}
                           </Button>
@@ -370,18 +385,19 @@ export default function Roots({
               ) : null}
             </CardContent>
           </Card>
-
-          {/* 3. Cross-device remote approval console (independent card) */}
-          <RemoteApprovalPanel
-            bridge={bridge}
-            confirm={confirm}
-            execEnabled={execEnabled}
-            onOpenConnection={onOpenConnection ?? onManageTokens}
-          />
         </>
       ) : null}
 
-      <TimedGrantDialog open={timedOpen} onOpenChange={setTimedOpen} bridge={bridge} />
+      <TimedGrantDialog
+        open={timedOpen}
+        onOpenChange={(next) => {
+          setTimedOpen(next);
+          if (!next) setTimedInitial(null);
+        }}
+        bridge={bridge}
+        initialTokenId={timedInitial?.tokenId ?? null}
+        initialTier={timedInitial?.tier ?? null}
+      />
       <RevokeTimedGrantsDialog
         open={revokeOpen}
         onOpenChange={setRevokeOpen}

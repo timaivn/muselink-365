@@ -3,7 +3,7 @@
 
   const I18N = {
     "zh-CN": {
-      subtitle: "跨设备远程命令审批控制台",
+      subtitle: "跨设备远程审批控制台",
       hostPrefix: "被控电脑：",
       controllerPrefix: "主控方：",
       renamePrompt: "修改这台审批设备（当前浏览器）在被控电脑列表里的显示名称：",
@@ -17,21 +17,21 @@
       notifyOn: "提醒已开",
       logout: "退出并解绑",
       pairTitle: "配对审批设备",
-      pairDesc: "在目标受控电脑的 MuseLink「文件权限 → 远程审批」中生成一次性配对码并输入（3分钟有效）。",
+      pairDesc: "在目标受控电脑的 MuseLink「权限 → 远程审批」中生成一次性配对码并输入（3分钟有效）。",
       pairCodeLabel: "配对码",
       pairDeviceLabel: "本机设备名",
       pairSubmit: "验证并绑定此浏览器",
       pairNote: "安全提示：本页面与 Muse 令牌完全隔离，仅用于人工审批与紧急停用，Muse 无法访问或篡改。",
       pendingTitle: "待审批命令",
       pendingSub: "命中高风险或需会话确认的命令会实时推送到此处，先确认的一端立即生效。",
-      pendingEmpty: "暂无待审批命令，正在实时监听中。",
+      pendingEmpty: "暂无待审批命令或协作任务，正在实时监听中。",
       recentTitle: "最近命令执行",
       recentSub: "展示最近 30 条本机命令执行状态与审批来源（仅内存留存）。",
       recentEmpty: "暂无命令执行记录。",
       pagePrev: "上一页",
       pageNext: "下一页",
       pageSummary: "第 {0}/{1} 页 · 共 {2} 条",
-      timedTitle: "允许 Muse 自动执行",
+      timedTitle: "允许 Muse 自动执行命令",
       timedBadge: "无需审批",
       timedSub: "远程期间可为指定 Muse 令牌临时放宽审批（支持多令牌并发）。",
       timedEmpty: "当前未开启任何自动执行授权。",
@@ -40,6 +40,7 @@
       timedIdleBadge: "空闲",
       timedDaysShort: "{0}天",
       bannerMultiSuffix: "等 {0} 个令牌",
+      bannerMixedSandboxSuffix: "另含 {0} 个沙箱免审批",
       bannerKillBtn: "收回授权",
       tmLeadMultiSandbox: "已选的 {0} 个 Muse 令牌将在限定时间内同时自动放行沙箱内的中低风险命令；高风险与非沙箱命令仍需人工审批。",
       tmSelectUngranted: "全选未授权",
@@ -53,6 +54,17 @@
       tmCustomDaysBtn: "自定义天数",
       tmDaysUnit: "天（1–365，上限 365 天）",
       tmLongDaysConfirmLabel: "超过 24 小时的沙箱免审批需二次确认：请输入天数数字「{0}」",
+      tmLongFullDaysConfirmLabel: "超过 24 小时的完全放行需二次确认：请输入天数数字「{0}」",
+      tmExposurePublicTitle: "当前连接暴露面：公网 HTTPS",
+      tmExposureCloudflareTitle: "当前连接暴露面：Cloudflare 命名隧道（公网）",
+      tmExposureFunnelTitle: "当前连接暴露面：Tailscale Funnel（公网）",
+      tmExposurePublicDesc: "完全放行将在公网可达通道下开放无沙箱远程命令执行。授权仅存内存（重启或暂停即清空），请勿长时间无人值守开启。",
+      tmExposureFunnelDesc: "完全放行将在公网可达通道下开放无沙箱远程命令执行，且本机处于 Tailnet 组网中（建议核对本机共享或远程桌面开关）。授权仅存内存（重启或暂停即清空），请勿长时间无人值守开启。",
+      tmExposureTailnetTitle: "当前连接暴露面：Tailnet 内网",
+      tmExposureTailnetDesc: "当前仅同 Tailnet 内网设备可达，但云端提示词注入与同网段设备互访风险依然存在（建议确认未对外开放多余的文件共享或远程桌面）；授权仅存内存（重启或暂停即清空）。",
+      tmExposureLocalTitle: "当前连接暴露面：本机连接",
+      tmExposureLocalDesc: "授权仅存内存（重启或暂停即清空），开启后命令将跳过写受限沙箱与高风险确认。",
+      tmPinMissingExtendedFull: "远程开启超过 24 小时的完全放行前，请先在目标电脑的 MuseLink「权限 → 远程审批」中设置高风险确认密码。",
       rmTitle: "收回限时免审批",
       rmLead: "勾选要收回免审批权限的 Muse；正在运行的命令可按需一并中止。",
       rmListLabel: "活跃的限时免审批",
@@ -77,6 +89,7 @@
       btnDeny: "拒绝",
       btnAllowOnce: "仅允许本次",
       btnAllowSession: "允许此目录 4 小时",
+      btnAdjust: "调整",
       btnRevoke: "收回授权",
       btnDisableToken: "停用",
       tokenDisabled: "已停用",
@@ -144,6 +157,20 @@
       errPinInvalid: "高风险确认密码不正确。",
       errPinLocked: "密码连续错误过多，已临时锁定 5 分钟。",
       errSaveFailed: "本机保存失败，会话仍有效，请重试。",
+      errTaskNotFound: "该协作任务不存在或已被移除。",
+      errTaskNotAwaitingApproval: "该协作任务已不在待确认状态（可能已在其他设备处理）。",
+      errTaskBeingDeleted: "该协作任务正在移除，请稍后刷新。",
+      errTaskApprovalExpired: "该协作任务确认已超时失效。",
+      errAgentTasksUnavailable: "目标电脑未开启本机 Agent 协作功能。",
+      errTaskOrSpaceArchived: "该任务或所属空间已归档，无法继续确认。",
+      errTaskApprovalConflict: "任务状态已变化，请刷新后重试。",
+      errFullSingleTokenOnly: "完全放行仅支持逐个 Muse 令牌单独开启。",
+      errFullGrantConflict: "已有其他 Muse 开启了完全放行，请先撤销后再开启。",
+      errTaskBusy: "任务正忙，请稍后重试。",
+      errInternalError: "目标电脑处理失败，请在桌面端查看日志后重试。",
+      errInvalidRequest: "请求参数无效，请刷新页面后重试。",
+      errForbidden: "当前设备无权执行此操作。",
+      errGenericFallback: "操作未完成，请稍后重试。",
       errGeneric: "操作失败：",
       toastApproved: "已处理审批决定。",
       rmRevoked: "已收回 {0} 项授权",
@@ -167,6 +194,28 @@
       toastTokenDisabled: "已停用该 Muse 并中止其命令。",
       toastRevoked: "当前审批设备会话已被撤销，请重新配对。",
       notifyTitle: "MuseLink 待审批命令",
+      taskPendingTitle: "待确认协作任务",
+      taskPendingSub: "待确认的双向协作任务与反向交接需经确认后才会生效，先确认的一端立即生效。",
+      taskGoalLabel: "任务目标",
+      taskHandoffLabel: "反向交接",
+      taskBtnApprove: "同意接收",
+      taskBtnApproveSend: "同意发送",
+      taskWorkspaceCopy: "独立副本",
+      taskWorkspaceInplace: "原目录修改",
+      taskWorkspaceExternal: "外部工具管理",
+      taskPlanFirst: "先审方案",
+      taskCriteriaCount: "验收 {0} 条",
+      taskBoundaryCount: "边界 {0} 条",
+      taskNotifyTitle: "MuseLink 协作任务待确认",
+      taskToastApproved: "已放行该协作任务至本地任务箱。",
+      taskToastApprovedSend: "已确认发送该反向交接。",
+      taskToastDenied: "已拒绝该协作任务。",
+      handoffNoticeTitle: "等待 Muse 查收的反向交接",
+      handoffNoticeSub: "Muse 只有在对话中被提醒或正在等待时才会处理。如未在等待，请复制下面的提醒发到 Muse 的对话中。",
+      handoffNoticeText: "MuseLink 收到了反向交接{2}「{0}」（task_id: {1}）。请用 GET /agent/v1/agent-tasks/{1} 读取正文并处理，完成后用 POST /agent/v1/agent-tasks/{1}/muse-result 交回结果。",
+      handoffNoticeCopy: "复制提醒",
+      handoffNoticeCopied: "提醒已复制，可粘贴到 Muse 的对话中。",
+      handoffNoticeDismiss: "关闭",
       tags: {
         sensitive_path: "涉及敏感目录",
         unsandboxed: "跳出写受限沙箱",
@@ -203,7 +252,7 @@
       },
     },
     en: {
-      subtitle: "Cross-Device Remote Command Approval Console",
+      subtitle: "Cross-Device Remote Approval Console",
       hostPrefix: "Target PC: ",
       controllerPrefix: "Controller: ",
       renamePrompt: "Rename this approval device (shown in the target PC's device list):",
@@ -217,21 +266,21 @@
       notifyOn: "Alerts On",
       logout: "Sign Out & Unbind",
       pairTitle: "Pair Approval Device",
-      pairDesc: "Generate a one-time pairing code in MuseLink on the target PC (File Access → Remote Approval) and enter it below (valid for 3 minutes).",
+      pairDesc: "Generate a one-time pairing code in MuseLink on the target PC (Permissions → Remote Approval) and enter it below (valid for 3 minutes).",
       pairCodeLabel: "Pairing Code",
       pairDeviceLabel: "Device Name",
       pairSubmit: "Verify & Bind Browser",
       pairNote: "Security notice: This page is isolated from Muse tokens and can only approve commands or trigger emergency stops. Muse cannot access or tamper with it.",
       pendingTitle: "Pending Approvals",
       pendingSub: "Commands requiring confirmation appear here in real time. First decision takes effect immediately.",
-      pendingEmpty: "No pending approvals. Listening in real time.",
+      pendingEmpty: "No pending command or task approvals. Listening in real time.",
       recentTitle: "Recent Executions",
       recentSub: "Shows the last 30 local command executions and approval sources (memory-only).",
       recentEmpty: "No recent command executions.",
       pagePrev: "Prev",
       pageNext: "Next",
       pageSummary: "Page {0}/{1} · {2} total",
-      timedTitle: "Allow Muse Auto-Execution",
+      timedTitle: "Allow Muse Auto-Execute Commands",
       timedBadge: "No Approval",
       timedSub: "Temporarily relax approval for selected Muse tokens while remote (concurrent per token).",
       timedEmpty: "No active auto-execution grants.",
@@ -240,6 +289,7 @@
       timedIdleBadge: "Idle",
       timedDaysShort: "{0}d",
       bannerMultiSuffix: "+{0} more",
+      bannerMixedSandboxSuffix: "+{0} sandbox",
       bannerKillBtn: "Revoke",
       tmLeadMultiSandbox: "The {0} selected Muse tokens will auto-approve low/medium sandboxed commands for the selected duration; high-risk and unsandboxed commands still require manual approval.",
       tmSelectUngranted: "Select ungranted",
@@ -253,6 +303,17 @@
       tmCustomDaysBtn: "Custom Days",
       tmDaysUnit: "days (1–365 max)",
       tmLongDaysConfirmLabel: "Sandbox auto-approve over 24h requires confirmation: type \"{0}\"",
+      tmLongFullDaysConfirmLabel: "Full auto-approve over 24h requires confirmation: type \"{0}\"",
+      tmExposurePublicTitle: "Current exposure: Public HTTPS",
+      tmExposureCloudflareTitle: "Current exposure: Cloudflare Named Tunnel (Public)",
+      tmExposureFunnelTitle: "Current exposure: Tailscale Funnel (Public)",
+      tmExposurePublicDesc: "Full auto-approve enables unsandboxed remote command execution over a public endpoint. Grants remain memory-only (cleared on restart or pause); avoid leaving them unattended.",
+      tmExposureFunnelDesc: "Full auto-approve enables unsandboxed remote command execution over a public endpoint while this host is also on your Tailnet (review local file sharing and remote desktop settings as needed). Grants remain memory-only (cleared on restart or pause); avoid leaving them unattended.",
+      tmExposureTailnetTitle: "Current exposure: Tailnet Private",
+      tmExposureTailnetDesc: "Reachable only within your Tailnet, though prompt-injection and peer-device access risks still apply (check that unneeded file sharing or remote desktop services are off). Grants remain memory-only (cleared on restart or pause).",
+      tmExposureLocalTitle: "Current exposure: Local",
+      tmExposureLocalDesc: "Grants remain memory-only (cleared on restart or pause) and bypass the write-restricted sandbox and high-risk prompts.",
+      tmPinMissingExtendedFull: "Set a high-risk confirmation password in MuseLink (Permissions → Remote Approval) on the target PC before enabling remote Full auto-approve beyond 24 hours.",
       rmTitle: "Revoke Timed Auto-Approve",
       rmLead: "Select the Muse tokens to revoke. Running commands can optionally be aborted together.",
       rmListLabel: "Active Timed Grants",
@@ -277,6 +338,7 @@
       btnDeny: "Deny",
       btnAllowOnce: "Allow Once",
       btnAllowSession: "Allow Folder 4h",
+      btnAdjust: "Adjust",
       btnRevoke: "Revoke",
       btnDisableToken: "Disable",
       tokenDisabled: "Disabled",
@@ -344,6 +406,20 @@
       errPinInvalid: "Incorrect confirmation password.",
       errPinLocked: "Too many invalid password attempts. Locked for 5 minutes.",
       errSaveFailed: "Could not save changes on the host; session is still active. Please retry.",
+      errTaskNotFound: "This collaboration task was not found or has been removed.",
+      errTaskNotAwaitingApproval: "This task is no longer awaiting approval (it may have been handled on another device).",
+      errTaskBeingDeleted: "This task is being removed. Refresh in a moment.",
+      errTaskApprovalExpired: "This task approval request has expired.",
+      errAgentTasksUnavailable: "Local Agent collaboration is turned off on the target PC.",
+      errTaskOrSpaceArchived: "This task or its space is archived and can no longer be confirmed.",
+      errTaskApprovalConflict: "The task state changed. Refresh and try again.",
+      errFullSingleTokenOnly: "Full auto-approve can only be enabled for one Muse token at a time.",
+      errFullGrantConflict: "Another Muse already has an active Full grant. Revoke it first.",
+      errTaskBusy: "The task is busy. Try again shortly.",
+      errInternalError: "Could not complete this action on the target PC. Check desktop logs and retry.",
+      errInvalidRequest: "The request was invalid. Refresh the page and try again.",
+      errForbidden: "This device is not permitted to perform that action.",
+      errGenericFallback: "Action could not be completed. Please try again.",
       errGeneric: "Action failed: ",
       toastApproved: "Approval decision submitted.",
       rmRevoked: "Grants revoked: {0}",
@@ -367,6 +443,28 @@
       toastTokenDisabled: "Muse disabled and running commands aborted.",
       toastRevoked: "This browser session was revoked. Please pair again.",
       notifyTitle: "MuseLink Command Approval Needed",
+      taskPendingTitle: "Pending Collaboration Tasks",
+      taskPendingSub: "Pending collaboration tasks and reverse handoffs take effect only after approval. First decision applies immediately.",
+      taskGoalLabel: "Task Goal",
+      taskHandoffLabel: "Reverse Handoff",
+      taskBtnApprove: "Accept",
+      taskBtnApproveSend: "Approve Send",
+      taskWorkspaceCopy: "Isolated Copy",
+      taskWorkspaceInplace: "Edit In Place",
+      taskWorkspaceExternal: "External Workspace",
+      taskPlanFirst: "Plan First",
+      taskCriteriaCount: "{0} criteria",
+      taskBoundaryCount: "{0} boundaries",
+      taskNotifyTitle: "MuseLink Task Confirmation Needed",
+      taskToastApproved: "Task approved into the local inbox.",
+      taskToastApprovedSend: "Reverse handoff approved for delivery.",
+      taskToastDenied: "Task denied.",
+      handoffNoticeTitle: "Reverse handoffs waiting for Muse",
+      handoffNoticeSub: "Muse only picks up a handoff when reminded in chat or while it is waiting for handoffs. If it is not waiting, copy this reminder into your chat with Muse.",
+      handoffNoticeText: "A reverse handoff{2} \"{0}\" (task_id: {1}) has arrived in MuseLink. Read it with GET /agent/v1/agent-tasks/{1}, do the work, and return the result with POST /agent/v1/agent-tasks/{1}/muse-result.",
+      handoffNoticeCopy: "Copy reminder",
+      handoffNoticeCopied: "Reminder copied. Paste it into your chat with Muse.",
+      handoffNoticeDismiss: "Close",
       tags: {
         sensitive_path: "Sensitive Path",
         unsandboxed: "Unsandboxed",
@@ -403,7 +501,7 @@
       },
     },
     ja: {
-      subtitle: "クロスデバイス遠隔コマンド承認コンソール",
+      subtitle: "クロスデバイス遠隔承認コンソール",
       hostPrefix: "対象 PC：",
       controllerPrefix: "操作端末：",
       renamePrompt: "この承認端末の表示名を変更（対象 PC の一覧に即時反映されます）：",
@@ -417,21 +515,21 @@
       notifyOn: "通知オン",
       logout: "終了して解除",
       pairTitle: "承認デバイスをペアリング",
-      pairDesc: "対象 PC の MuseLink「ファイル権限 → リモート承認」でワンタイムペアリングコードを生成して入力してください（3 分間有効）。",
+      pairDesc: "対象 PC の MuseLink「権限 → リモート承認」でワンタイムペアリングコードを生成して入力してください（3 分間有効）。",
       pairCodeLabel: "ペアリングコード",
       pairDeviceLabel: "この端末の名前",
       pairSubmit: "検証してこのブラウザをバインド",
       pairNote: "セキュリティ案内：この画面は Muse トークンと完全に分離されており、手動承認と緊急停止のみに使用されます。Muse からアクセスや改ざんはできません。",
       pendingTitle: "承認待ちコマンド",
       pendingSub: "高リスクやセッション確認が必要なコマンドがリアルタイムに表示されます。先に操作した側が即時反映されます。",
-      pendingEmpty: "承認待ちコマンドはありません。監視中です。",
+      pendingEmpty: "承認待ちのコマンドや連携タスクはありません。監視中です。",
       recentTitle: "最近のコマンド実行",
       recentSub: "直近 30 件の実行状態と承認元を表示します（メモリ内のみ保持）。",
       recentEmpty: "実行履歴はありません。",
       pagePrev: "前へ",
       pageNext: "次へ",
       pageSummary: "{0}/{1} ページ · 全 {2} 件",
-      timedTitle: "Muse 自動実行を許可",
+      timedTitle: "Muse のコマンド自動実行を許可",
       timedBadge: "承認不要",
       timedSub: "リモート操作中、指定した Muse トークンごとに一時的に承認を緩和できます（複数同時対応）。",
       timedEmpty: "現在有効な自動実行許可はありません。",
@@ -440,6 +538,7 @@
       timedIdleBadge: "待機中",
       timedDaysShort: "{0}日",
       bannerMultiSuffix: "ほか {0} 件",
+      bannerMixedSandboxSuffix: "ほかサンドボックス {0} 件",
       bannerKillBtn: "許可を取り消す",
       tmLeadMultiSandbox: "選択した {0} 件の Muse トークンは指定時間内、サンドボックス内の中低リスクコマンドを自動許可します。高リスク・非サンドボックスは引き続き手動確認が必要です。",
       tmSelectUngranted: "未許可を全選択",
@@ -453,6 +552,17 @@
       tmCustomDaysBtn: "日数指定",
       tmDaysUnit: "日（1–365、上限 365 日）",
       tmLongDaysConfirmLabel: "24 時間を超えるサンドボックス自動承認は追加確認が必要です：日数「{0}」を入力してください",
+      tmLongFullDaysConfirmLabel: "24 時間を超える完全自動承認は追加確認が必要です：日数「{0}」を入力してください",
+      tmExposurePublicTitle: "現在の公開範囲：パブリック HTTPS",
+      tmExposureCloudflareTitle: "現在の公開範囲：Cloudflare 名前付きトンネル（公開）",
+      tmExposureFunnelTitle: "現在の公開範囲：Tailscale Funnel（公開）",
+      tmExposurePublicDesc: "完全自動承認は、公開エンドポイント経由でサンドボックス外のコマンド実行を許可します。許可はメモリのみ（再起動・一時停止で消去）です。",
+      tmExposureFunnelDesc: "完全自動承認は、公開エンドポイント経由でサンドボックス外のコマンド実行を許可します。本機は Tailnet 内にもあるため、ファイル共有やリモートデスクトップの設定も確認してください。許可はメモリのみ（再起動・一時停止で消去）です。",
+      tmExposureTailnetTitle: "現在の公開範囲：Tailnet 内網",
+      tmExposureTailnetDesc: "同一 Tailnet 内のみ到達可能ですが、プロンプトインジェクションや同一網端末からのアクセスリスクは残ります（不要なファイル共有やリモートデスクトップがオフか確認してください）。許可はメモリのみ（再起動・一時停止で消去）です。",
+      tmExposureLocalTitle: "現在の公開範囲：ローカル接続",
+      tmExposureLocalDesc: "許可はメモリのみ（再起動・一時停止で消去）で、書き込み制限サンドボックスと高リスク確認をスキップします。",
+      tmPinMissingExtendedFull: "24 時間を超えるリモート完全自動承認を有効にする前に、対象 PC の MuseLink「権限 → リモート承認」で高リスク確認パスワードを設定してください。",
       rmTitle: "期限付き自動承認を取り消す",
       rmLead: "自動承認を取り消す Muse を選択してください。実行中のコマンドもまとめて中断できます。",
       rmListLabel: "有効な期限付き自動承認",
@@ -477,6 +587,7 @@
       btnDeny: "拒否",
       btnAllowOnce: "今回のみ許可",
       btnAllowSession: "このフォルダを 4 時間許可",
+      btnAdjust: "調整",
       btnRevoke: "許可を取り消す",
       btnDisableToken: "停止",
       tokenDisabled: "停止済み",
@@ -544,6 +655,20 @@
       errPinInvalid: "確認パスワードが正しくありません。",
       errPinLocked: "パスワード誤入力が多すぎるため 5 分間ロックされました。",
       errSaveFailed: "ホスト側で保存できなかったためセッションは有効なままです。再試行してください。",
+      errTaskNotFound: "この連携タスクは見つからないか、既に削除されています。",
+      errTaskNotAwaitingApproval: "この連携タスクは既に確認待ちではありません（別端末で処理済みの可能性があります）。",
+      errTaskBeingDeleted: "この連携タスクは削除処理中です。少し待って更新してください。",
+      errTaskApprovalExpired: "この連携タスクの確認期限が切れました。",
+      errAgentTasksUnavailable: "対象 PC でローカル Agent 連携が無効になっています。",
+      errTaskOrSpaceArchived: "このタスクまたはスペースはアーカイブ済みのため確認できません。",
+      errTaskApprovalConflict: "タスクの状態が変更されました。更新してから再試行してください。",
+      errFullSingleTokenOnly: "完全自動承認は Muse トークンごとに 1 つずつ有効にしてください。",
+      errFullGrantConflict: "別の Muse で完全自動承認が有効です。先に取り消してください。",
+      errTaskBusy: "タスクを処理中です。しばらくしてから再試行してください。",
+      errInternalError: "対象 PC で処理できませんでした。デスクトップのログを確認して再試行してください。",
+      errInvalidRequest: "リクエストが無効です。ページを更新して再試行してください。",
+      errForbidden: "この端末にはこの操作を行う権限がありません。",
+      errGenericFallback: "操作を完了できませんでした。しばらくしてから再試行してください。",
       errGeneric: "操作に失敗しました：",
       toastApproved: "承認結果を送信しました。",
       rmRevoked: "許可を {0} 件取り消しました",
@@ -567,6 +692,28 @@
       toastTokenDisabled: "Muse を停止し実行中コマンドを中断しました。",
       toastRevoked: "このブラウザの承認セッションは取り消されました。",
       notifyTitle: "MuseLink コマンド承認が必要です",
+      taskPendingTitle: "確認待ちの連携タスク",
+      taskPendingSub: "確認待ちの連携タスクと逆引き継ぎは承認後に反映されます。先に処理した側が即座に有効になります。",
+      taskGoalLabel: "タスク目標",
+      taskHandoffLabel: "逆引き継ぎ",
+      taskBtnApprove: "受け入れる",
+      taskBtnApproveSend: "送信を承認",
+      taskWorkspaceCopy: "独立コピー",
+      taskWorkspaceInplace: "元ディレクトリ編集",
+      taskWorkspaceExternal: "外部ツール管理",
+      taskPlanFirst: "方針レビューあり",
+      taskCriteriaCount: "検収 {0} 件",
+      taskBoundaryCount: "境界 {0} 件",
+      taskNotifyTitle: "MuseLink 連携タスクの確認が必要です",
+      taskToastApproved: "連携タスクをローカル受信箱へ承認しました。",
+      taskToastApprovedSend: "この逆引き継ぎの送信を承認しました。",
+      taskToastDenied: "連携タスクを拒否しました。",
+      handoffNoticeTitle: "Muse の受領待ちの逆引き継ぎ",
+      handoffNoticeSub: "Muse は、会話で声をかけられたときか待ち受け中にだけ処理します。待ち受けていなければ、この一言をコピーして Muse との会話に送ってください。",
+      handoffNoticeText: "MuseLink に逆引き継ぎ{2}「{0}」（task_id: {1}）が届いています。GET /agent/v1/agent-tasks/{1} で本文を読んで対応し、終わったら POST /agent/v1/agent-tasks/{1}/muse-result で結果を返してください。",
+      handoffNoticeCopy: "一言をコピー",
+      handoffNoticeCopied: "一言をコピーしました。Muse との会話に貼り付けてください。",
+      handoffNoticeDismiss: "閉じる",
       tags: {
         sensitive_path: "機密ディレクトリ",
         unsandboxed: "非サンドボックス",
@@ -603,7 +750,7 @@
       },
     },
     ko: {
-      subtitle: "크로스 디바이스 원격 명령 승인 콘솔",
+      subtitle: "크로스 디바이스 원격 승인 콘솔",
       hostPrefix: "대상 PC: ",
       controllerPrefix: "제어 기기: ",
       renamePrompt: "이 승인 기기의 표시 이름을 변경합니다(대상 PC 목록에 즉시 반영됨):",
@@ -617,21 +764,21 @@
       notifyOn: "알림 켜짐",
       logout: "종료 및 해제",
       pairTitle: "승인 기기 페어링",
-      pairDesc: "대상 PC의 MuseLink「파일 권한 → 원격 승인」에서 일회용 페어링 코드를 생성해 입력하세요(3분 유효).",
+      pairDesc: "대상 PC의 MuseLink「권한 → 원격 승인」에서 일회용 페어링 코드를 생성해 입력하세요(3분 유효).",
       pairCodeLabel: "페어링 코드",
       pairDeviceLabel: "이 기기 이름",
       pairSubmit: "인증 및 브라우저 연결",
       pairNote: "보안 안내: 이 페이지는 Muse 토큰과 완전히 격리되어 수동 승인 및 긴급 중지에만 사용되며 Muse가 접근하거나 변조할 수 없습니다.",
       pendingTitle: "승인 대기 명령",
       pendingSub: "고위험 또는 세션 확인이 필요한 명령이 실시간으로 표시됩니다. 먼저 결정한 쪽이 즉시 적용됩니다.",
-      pendingEmpty: "승인 대기 중인 명령이 없습니다. 실시간 대기 중입니다.",
+      pendingEmpty: "승인 대기 중인 명령이나 협업 작업이 없습니다. 실시간 대기 중입니다.",
       recentTitle: "최근 명령 실행",
       recentSub: "최근 30건의 로컬 명령 실행 상태와 승인 출처를 표시합니다(메모리 전용).",
       recentEmpty: "최근 실행 기록이 없습니다.",
       pagePrev: "이전",
       pageNext: "다음",
       pageSummary: "{0}/{1} 페이지 · 총 {2}건",
-      timedTitle: "Muse 자동 실행 허용",
+      timedTitle: "Muse 명령 자동 실행 허용",
       timedBadge: "승인 불필요",
       timedSub: "원격 작업 중 지정한 Muse 토큰별로 승인을 일시 완화할 수 있습니다(다중 동시 지원).",
       timedEmpty: "활성화된 자동 실행 권한이 없습니다.",
@@ -640,6 +787,7 @@
       timedIdleBadge: "유휴",
       timedDaysShort: "{0}일",
       bannerMultiSuffix: "외 {0}개",
+      bannerMixedSandboxSuffix: "샌드박스 {0}개 포함",
       bannerKillBtn: "권한 회수",
       tmLeadMultiSandbox: "선택한 {0}개의 Muse 토큰이 지정 시간 동안 샌드박스 내 중·저위험 명령을 동시에 자동 승인합니다. 고위험·비샌드박스는 계속 수동 확인이 필요합니다.",
       tmSelectUngranted: "미허용 전체 선택",
@@ -653,6 +801,17 @@
       tmCustomDaysBtn: "직접 입력(일)",
       tmDaysUnit: "일 (1–365, 최대 365일)",
       tmLongDaysConfirmLabel: "24시간 초과 샌드박스 자동 승인은 추가 확인이 필요합니다: 일수 숫자 \"{0}\" 입력",
+      tmLongFullDaysConfirmLabel: "24시간 초과 전체 허용은 추가 확인이 필요합니다: 일수 숫자 \"{0}\" 입력",
+      tmExposurePublicTitle: "현재 노출 범위: 공용 HTTPS",
+      tmExposureCloudflareTitle: "현재 노출 범위: Cloudflare 명명된 터널(공개)",
+      tmExposureFunnelTitle: "현재 노출 범위: Tailscale Funnel(공개)",
+      tmExposurePublicDesc: "전체 허용은 공용 엔드포인트에서 샌드박스 없는 원격 명령 실행을 허용합니다. 권한은 메모리에만 유지(재시작/일시 중지 시 초기화)됩니다.",
+      tmExposureFunnelDesc: "전체 허용은 공용 엔드포인트에서 샌드박스 없는 원격 명령 실행을 허용하며, 이 PC는 Tailnet에도 연결되어 있습니다(필요 시 파일 공유·원격 데스크톱 설정 점검). 권한은 메모리에만 유지(재시작/일시 중지 시 초기화)됩니다.",
+      tmExposureTailnetTitle: "현재 노출 범위: Tailnet 사설망",
+      tmExposureTailnetDesc: "같은 Tailnet 내 기기에서만 접근 가능하지만 프롬프트 인젝션과 동일 망 기기 접근 위험은 여전히 존재합니다(불필요한 파일 공유나 원격 데스크톱이 꺼져 있는지 확인하세요). 권한은 메모리에만 유지(재시작/일시 중지 시 초기화)됩니다.",
+      tmExposureLocalTitle: "현재 노출 범위: 로컬 연결",
+      tmExposureLocalDesc: "권한은 메모리에만 유지(재시작/일시 중지 시 초기화)되며 쓰기 제한 샌드박스와 고위험 확인을 건너뜁니다.",
+      tmPinMissingExtendedFull: "24시간을 초과하는 원격 전체 허용을 켜기 전에 대상 PC의 MuseLink「권한 → 원격 승인」에서 고위험 확인 비밀번호를 먼저 설정해 주세요.",
       rmTitle: "시간 제한 자동 승인 회수",
       rmLead: "자동 승인을 회수할 Muse를 선택하세요. 실행 중인 명령도 함께 중단할 수 있습니다.",
       rmListLabel: "활성 시간 제한 자동 승인",
@@ -677,6 +836,7 @@
       btnDeny: "거부",
       btnAllowOnce: "이번만 허용",
       btnAllowSession: "이 폴더 4시간 허용",
+      btnAdjust: "조정",
       btnRevoke: "권한 회수",
       btnDisableToken: "비활성화",
       tokenDisabled: "비활성화됨",
@@ -744,6 +904,20 @@
       errPinInvalid: "확인 비밀번호가 올바르지 않습니다.",
       errPinLocked: "비밀번호 오류 횟수 초과로 5분간 잠겼습니다.",
       errSaveFailed: "호스트에 저장하지 못해 세션이 유지되고 있습니다. 다시 시도하세요.",
+      errTaskNotFound: "해당 협업 작업을 찾을 수 없거나 이미 삭제되었습니다.",
+      errTaskNotAwaitingApproval: "해당 협업 작업은 더 이상 확인 대기 상태가 아닙니다(다른 기기에서 처리되었을 수 있습니다).",
+      errTaskBeingDeleted: "해당 협업 작업을 삭제하는 중입니다. 잠시 후 새로고침하세요.",
+      errTaskApprovalExpired: "해당 협업 작업의 확인 요청이 만료되었습니다.",
+      errAgentTasksUnavailable: "대상 PC에서 로컬 Agent 협업 기능이 꺼져 있습니다.",
+      errTaskOrSpaceArchived: "이 작업 또는 스페이스가 보관되어 확인할 수 없습니다.",
+      errTaskApprovalConflict: "작업 상태가 변경되었습니다. 새로고침 후 다시 시도하세요.",
+      errFullSingleTokenOnly: "전체 허용은 Muse 토큰 하나씩만 활성화할 수 있습니다.",
+      errFullGrantConflict: "다른 Muse에 전체 허용이 이미 활성화되어 있습니다. 먼저 회수하세요.",
+      errTaskBusy: "작업이 처리 중입니다. 잠시 후 다시 시도하세요.",
+      errInternalError: "대상 PC에서 처리하지 못했습니다. 데스크톱 로그를 확인한 뒤 다시 시도하세요.",
+      errInvalidRequest: "요청이 올바르지 않습니다. 페이지를 새로고침한 뒤 다시 시도하세요.",
+      errForbidden: "이 기기에는 해당 작업을 수행할 권한이 없습니다.",
+      errGenericFallback: "작업을 완료하지 못했습니다. 잠시 후 다시 시도하세요.",
       errGeneric: "작업 실패: ",
       toastApproved: "승인 결정을 전송했습니다.",
       rmRevoked: "권한 {0}개 회수",
@@ -767,6 +941,28 @@
       toastTokenDisabled: "Muse를 비활성화하고 명령을 중단했습니다.",
       toastRevoked: "이 브라우저의 승인 세션이 회수되었습니다. 다시 페어링하세요.",
       notifyTitle: "MuseLink 명령 승인 필요",
+      taskPendingTitle: "확인 대기 협업 작업",
+      taskPendingSub: "확인 대기 중인 협업 작업과 역방향 인계는 승인 후 반영됩니다. 먼저 결정한 쪽이 즉시 적용됩니다.",
+      taskGoalLabel: "작업 목표",
+      taskHandoffLabel: "역방향 인계",
+      taskBtnApprove: "수락",
+      taskBtnApproveSend: "전송 승인",
+      taskWorkspaceCopy: "독립 사본",
+      taskWorkspaceInplace: "원본 폴더 수정",
+      taskWorkspaceExternal: "외부 도구 관리",
+      taskPlanFirst: "계획 먼저 검토",
+      taskCriteriaCount: "검수 {0}개",
+      taskBoundaryCount: "경계 {0}개",
+      taskNotifyTitle: "MuseLink 협업 작업 확인 필요",
+      taskToastApproved: "협업 작업을 로컬 작업함에 승인했습니다.",
+      taskToastApprovedSend: "이 역방향 인계 전송을 승인했습니다.",
+      taskToastDenied: "협업 작업을 거부했습니다.",
+      handoffNoticeTitle: "Muse 수령 대기 중인 역방향 인계",
+      handoffNoticeSub: "Muse는 대화에서 알려 주거나 대기 중일 때만 처리합니다. 대기 중이 아니라면 아래 알림 문구를 복사해 Muse와의 대화에 보내 주세요.",
+      handoffNoticeText: "MuseLink에 역방향 인계{2} 「{0}」(task_id: {1})가 도착했습니다. GET /agent/v1/agent-tasks/{1}로 본문을 읽고 처리한 뒤, POST /agent/v1/agent-tasks/{1}/muse-result로 결과를 돌려주세요.",
+      handoffNoticeCopy: "알림 복사",
+      handoffNoticeCopied: "알림 문구를 복사했습니다. Muse와의 대화에 붙여 넣으세요.",
+      handoffNoticeDismiss: "닫기",
       tags: {
         sensitive_path: "민감 디렉터리",
         unsandboxed: "비샌드박스",
@@ -818,8 +1014,92 @@
     return "en";
   }
 
+  const DISMISSED_HANDOFFS_STORAGE_KEY = "ml_approval_dismissed_handoffs";
   let lang = localStorage.getItem("ml_approval_lang") || detectBrowserLang();
   let appState = null;
+  const dismissedHandoffNotices = new Set();
+  let dismissedHandoffScope = "";
+  let lastHandoffNoticeSig = "";
+
+  function handoffDismissScope(state) {
+    if (!state || !state.authenticated) return "";
+    const deviceId = state.device && state.device.id ? String(state.device.id) : "";
+    const runId = state.run_id != null ? String(state.run_id) : "";
+    return `${deviceId}::${runId}`;
+  }
+
+  function clearDismissedHandoffNotices(clearStorage = true) {
+    dismissedHandoffNotices.clear();
+    dismissedHandoffScope = "";
+    lastHandoffNoticeSig = "";
+    if (clearStorage) {
+      try {
+        sessionStorage.removeItem(DISMISSED_HANDOFFS_STORAGE_KEY);
+      } catch (_) {}
+    }
+  }
+
+  function saveDismissedHandoffNotices() {
+    if (!dismissedHandoffScope) return;
+    try {
+      if (dismissedHandoffNotices.size === 0) {
+        sessionStorage.removeItem(DISMISSED_HANDOFFS_STORAGE_KEY);
+      } else {
+        sessionStorage.setItem(
+          DISMISSED_HANDOFFS_STORAGE_KEY,
+          JSON.stringify({
+            scope: dismissedHandoffScope,
+            ids: Array.from(dismissedHandoffNotices),
+          }),
+        );
+      }
+    } catch (_) {}
+  }
+
+  function syncDismissedHandoffNotices(next, activeHandoffIds) {
+    const nextScope = handoffDismissScope(next);
+    if (!nextScope) {
+      clearDismissedHandoffNotices(true);
+      return;
+    }
+    let changed = false;
+    if (dismissedHandoffScope !== nextScope) {
+      dismissedHandoffNotices.clear();
+      lastHandoffNoticeSig = "";
+      dismissedHandoffScope = nextScope;
+      try {
+        const raw = sessionStorage.getItem(DISMISSED_HANDOFFS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.scope === nextScope && Array.isArray(parsed.ids)) {
+            for (const id of parsed.ids) {
+              if (typeof id === "string" && activeHandoffIds.has(id)) {
+                dismissedHandoffNotices.add(id);
+              } else {
+                changed = true;
+              }
+            }
+          } else {
+            sessionStorage.removeItem(DISMISSED_HANDOFFS_STORAGE_KEY);
+          }
+        }
+      } catch (_) {
+        try {
+          sessionStorage.removeItem(DISMISSED_HANDOFFS_STORAGE_KEY);
+        } catch (_) {}
+      }
+    } else {
+      for (const id of Array.from(dismissedHandoffNotices)) {
+        if (!activeHandoffIds.has(id)) {
+          dismissedHandoffNotices.delete(id);
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      saveDismissedHandoffNotices();
+    }
+  }
   let timeAnchor = null;
   function serverTime() {
     return timeAnchor
@@ -856,6 +1136,7 @@
   let pollRunning = false;
   let alertsEnabled = localStorage.getItem("ml_approval_alerts") === "1";
   let knownPendingIds = new Set();
+  let knownTaskPendingIds = new Set();
   let toastTimer = null;
   const RECENT_PAGE_SIZE = 5;
   const SESSIONS_PAGE_SIZE = 5;
@@ -1006,15 +1287,51 @@
       case "device_limit":
         return d.errDeviceLimit;
       case "pin_required":
-        return d.errPinRequired;
+        return !(appState && appState.has_pin) && modalTier === "full" && getSelectedDurationSec() > 24 * 3600
+          ? d.tmPinMissingExtendedFull
+          : d.errPinRequired;
       case "pin_invalid":
         return d.errPinInvalid;
       case "pin_locked":
         return d.errPinLocked;
       case "save_failed":
         return d.errSaveFailed;
+      case "task_not_found":
+      case "task not found":
+        return d.errTaskNotFound;
+      case "task_not_awaiting_approval":
+      case "task is not awaiting approval":
+        return d.errTaskNotAwaitingApproval;
+      case "task_being_deleted":
+      case "task is being deleted":
+      case "task is already being deleted":
+        return d.errTaskBeingDeleted;
+      case "task_approval_expired":
+      case "approval expired":
+      case "task approval expired":
+        return d.errTaskApprovalExpired;
+      case "agent_tasks_unavailable":
+      case "agent tasks are disabled":
+        return d.errAgentTasksUnavailable;
+      case "task_or_space_archived":
+      case "task or space is archived":
+        return d.errTaskOrSpaceArchived;
+      case "task_approval_conflict":
+        return d.errTaskApprovalConflict;
+      case "full_single_token_only":
+        return d.errFullSingleTokenOnly;
+      case "full_grant_conflict":
+        return d.errFullGrantConflict;
+      case "task_busy":
+        return d.errTaskBusy;
+      case "internal_error":
+        return d.errInternalError;
+      case "invalid_request":
+        return d.errInvalidRequest;
+      case "forbidden":
+        return d.errForbidden;
       default:
-        return `${d.errGeneric}${code || "unknown"}`;
+        return d.errGenericFallback;
     }
   }
 
@@ -1070,6 +1387,19 @@
     }
   }
 
+  function notifyNewTaskPending(item) {
+    if (!alertsEnabled) return;
+    playBeep();
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification(t().taskNotifyTitle, {
+          body: `${item.token_label || "Muse"}: ${item.title}`,
+          tag: `task-${item.task_id}`,
+        });
+      } catch (_) {}
+    }
+  }
+
   async function apiPost(path, payload) {
     const generation = session;
     const resp = await fetch(path, {
@@ -1088,6 +1418,7 @@
       const err = new Error(data.error || `HTTP ${resp.status}`);
       err.code = data.error || `HTTP ${resp.status}`;
       err.status = resp.status;
+      err.data = data;
       throw err;
     }
     return data;
@@ -1114,6 +1445,8 @@
     $("pair-device-label").textContent = d.pairDeviceLabel;
     $("pair-submit-btn").textContent = d.pairSubmit;
     $("pair-security-note").textContent = d.pairNote;
+    $("task-pending-sub").textContent = d.taskPendingSub;
+    renderHandoffNotice();
     $("pending-sub").textContent = d.pendingSub;
     $("recent-title").textContent = d.recentTitle;
     $("recent-sub").textContent = d.recentSub;
@@ -1126,13 +1459,18 @@
     $("tokens-title").textContent = d.tokensTitle;
     $("tokens-sub").textContent = d.tokensSub;
     $("timed-add-btn").textContent = d.timedAddOther;
+    if (lastConnStatus) {
+      setConnBadge(lastConnStatus);
+    }
     updateModalCopy();
     if (!$("revoke-modal-backdrop").classList.contains("hidden")) {
       renderRevokeModal();
     }
   }
 
+  let lastConnStatus = null;
   function setConnBadge(status) {
+    lastConnStatus = status;
     const d = t();
     const el = $("conn-badge");
     if (status === "offline") {
@@ -1185,9 +1523,14 @@
     const info = document.createElement("div");
     info.className = "timed-banner-info";
     const title = document.createElement("span");
-    const extraSuffix = grants.length > 1
-      ? ` · ${d.bannerMultiSuffix.replace("{0}", String(lang === "zh-CN" ? grants.length : grants.length - 1))}`
-      : "";
+    const sandboxCount = grants.filter((g) => g.tier !== "full").length;
+    const fullCount = grants.length - sandboxCount;
+    let extraSuffix = "";
+    if (hasFull && sandboxCount > 0 && fullCount === 1) {
+      extraSuffix = ` · ${d.bannerMixedSandboxSuffix.replace("{0}", String(sandboxCount))}`;
+    } else if (grants.length > 1) {
+      extraSuffix = ` · ${d.bannerMultiSuffix.replace("{0}", String(lang === "zh-CN" ? grants.length : grants.length - 1))}`;
+    }
     title.textContent = `⚠ ${hasFull ? d.bannerFull : d.bannerSandbox} · ${leadGrant.token_label}${extraSuffix}`;
     const timer = document.createElement("span");
     timer.className = "banner-timer";
@@ -1205,12 +1548,221 @@
     banner.append(info, killBtn);
   }
 
+  function formatTargetWorkerLabel(raw) {
+    if (!raw || typeof raw !== "string") return "";
+    switch (raw.toLowerCase()) {
+      case "claude":
+        return "Claude Code";
+      case "codex":
+        return "Codex";
+      case "antigravity":
+        return "Antigravity";
+      case "cursor":
+        return "Cursor";
+      case "workbuddy":
+        return "WorkBuddy";
+      case "codebuddy":
+        return "CodeBuddy";
+      case "dsh":
+        return "DeepSeek Harness";
+      case "omp":
+        return "omp";
+      case "opencode":
+        return "OpenCode";
+      case "windsurf":
+        return "Windsurf";
+      case "cline":
+        return "Cline";
+      default:
+        return "";
+    }
+  }
+
+  function renderPendingTasks() {
+    const d = t();
+    const list = (appState && appState.pending_task_approvals) || [];
+    const section = $("task-pending-section");
+    const container = $("task-pending-list");
+    const preservedPins = new Map();
+    let focusedTaskPinId = null;
+    container.querySelectorAll("input[data-task-pin-id]").forEach((input) => {
+      const tid = input.dataset.taskPinId;
+      if (tid && input.value) preservedPins.set(tid, input.value);
+      if (tid && document.activeElement === input) focusedTaskPinId = tid;
+    });
+    container.textContent = "";
+
+    if (list.length === 0) {
+      section.classList.add("hidden");
+      return;
+    }
+
+    section.classList.remove("hidden");
+    $("task-pending-title").textContent = `${d.taskPendingTitle}（${list.length}）`;
+    const nowMs = serverTime();
+
+    for (const item of list) {
+      const card = document.createElement("article");
+      card.className = "approval-card";
+
+      const metaRow = document.createElement("div");
+      metaRow.className = "approval-meta-row";
+
+      const metaLeft = document.createElement("div");
+      metaLeft.className = "approval-meta-left";
+
+      const isReverseHandoff = item.direction === "agent_to_muse";
+      const museCol = document.createElement("div");
+      museCol.className = "meta-col";
+      const museLbl = document.createElement("span");
+      museLbl.className = "meta-label";
+      museLbl.textContent = isReverseHandoff ? d.taskHandoffLabel : d.museLabel;
+      const museVal = document.createElement("span");
+      museVal.className = "meta-value";
+      if (isReverseHandoff) {
+        const fromLabel = (item.from && item.from.label) || "Agent";
+        const toLabel = (item.to && item.to.label) || item.token_label || "Muse";
+        museVal.textContent = `${fromLabel} → ${toLabel}`;
+      } else {
+        const targetLabel = formatTargetWorkerLabel(item.effective_target_worker || item.target_worker);
+        const originLabel = item.token_label || "Muse";
+        museVal.textContent = targetLabel ? `${originLabel} → ${targetLabel}` : originLabel;
+      }
+      museCol.append(museLbl, museVal);
+
+      const cwdCol = document.createElement("div");
+      cwdCol.className = "meta-col";
+      const cwdLbl = document.createElement("span");
+      cwdLbl.className = "meta-label";
+      cwdLbl.textContent = d.cwdLabel;
+      const cwdVal = document.createElement("span");
+      cwdVal.className = "meta-value";
+      cwdVal.textContent = item.cwd ? `${item.root}/${item.cwd}` : item.root;
+      cwdCol.append(cwdLbl, cwdVal);
+
+      metaLeft.append(museCol, cwdCol);
+
+      const expiresAtMs = nowMs + Math.max(0, Number(item.expires_in_sec || 0)) * 1000;
+      const countdown = document.createElement("span");
+      countdown.className = "countdown-chip";
+      const countdownText = document.createElement("span");
+      countdownText.dataset.expiresAt = String(expiresAtMs);
+      countdownText.dataset.prefix = d.expiresIn;
+      countdownText.textContent = `${d.expiresIn} ${formatDuration(expiresAtMs - nowMs, false)}`;
+      countdown.append(createClockIcon(), countdownText);
+
+      metaRow.append(metaLeft, countdown);
+      card.append(metaRow);
+
+      const cmdBlock = document.createElement("div");
+      cmdBlock.className = "approval-cmd-block";
+
+      const cmdGroup = document.createElement("div");
+      cmdGroup.className = "approval-cmd-group";
+      const goalLbl = document.createElement("span");
+      goalLbl.className = "meta-label";
+      goalLbl.textContent = `${d.taskGoalLabel} · ${item.title}`;
+
+      const goalBox = document.createElement("div");
+      goalBox.className = "cmd-box";
+      const goalText = document.createElement("pre");
+      goalText.className = "cmd-text";
+      goalText.textContent = item.goal;
+      goalBox.append(goalText);
+      cmdGroup.append(goalLbl, goalBox);
+      cmdBlock.append(cmdGroup);
+
+      const tagsRow = document.createElement("div");
+      tagsRow.className = "approval-tags";
+
+      const wsPill = document.createElement("span");
+      wsPill.className = "pill pill-outline";
+      wsPill.textContent =
+        item.workspace_mode === "managed_worktree"
+          ? d.taskWorkspaceCopy
+          : item.workspace_mode === "external_worktree"
+            ? d.taskWorkspaceExternal
+            : d.taskWorkspaceInplace;
+      tagsRow.append(wsPill);
+
+      if (item.require_plan_review) {
+        const planPill = document.createElement("span");
+        planPill.className = "pill pill-risk-medium";
+        planPill.textContent = d.taskPlanFirst;
+        tagsRow.append(planPill);
+      }
+
+      const critPill = document.createElement("span");
+      critPill.className = "pill pill-outline";
+      critPill.textContent = d.taskCriteriaCount.replace("{0}", String(item.acceptance_count || 0));
+      tagsRow.append(critPill);
+
+      const boundPill = document.createElement("span");
+      boundPill.className = "pill pill-outline";
+      boundPill.textContent = d.taskBoundaryCount.replace("{0}", String(item.out_of_scope_count || 0));
+      tagsRow.append(boundPill);
+
+      cmdBlock.append(tagsRow);
+      card.append(cmdBlock);
+
+      const needsPin = Boolean(appState && appState.has_pin);
+      let pinInput = null;
+      if (needsPin) {
+        const pinRow = document.createElement("div");
+        pinRow.className = "approval-pin-row";
+        pinInput = document.createElement("input");
+        pinInput.type = "password";
+        pinInput.className = "input";
+        pinInput.placeholder = d.pinPlaceholder;
+        pinInput.autocomplete = "off";
+        pinInput.dataset.taskPinId = item.task_id;
+        if (preservedPins.has(item.task_id)) {
+          pinInput.value = preservedPins.get(item.task_id);
+        }
+        pinRow.append(pinInput);
+        card.append(pinRow);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "approval-actions";
+
+      const denyBtn = document.createElement("button");
+      denyBtn.type = "button";
+      denyBtn.className = "btn btn-outline";
+      denyBtn.textContent = d.btnDeny;
+      denyBtn.addEventListener("click", () => handleDecideTask(item.task_id, "deny", null, card, isReverseHandoff));
+      actions.append(denyBtn);
+
+      const approveBtn = document.createElement("button");
+      approveBtn.type = "button";
+      approveBtn.className = "btn btn-primary";
+      approveBtn.textContent = isReverseHandoff ? d.taskBtnApproveSend : d.taskBtnApprove;
+      approveBtn.addEventListener("click", () =>
+        handleDecideTask(item.task_id, "approve", pinInput ? pinInput.value : null, card, isReverseHandoff)
+      );
+      actions.append(approveBtn);
+
+      card.append(actions);
+      container.append(card);
+      if (pinInput && focusedTaskPinId === item.task_id) {
+        pinInput.focus();
+      }
+    }
+  }
+
   function renderPending() {
     const d = t();
     const list = (appState && appState.pending_approvals) || [];
     $("pending-title").textContent = `${d.pendingTitle}（${list.length}）`;
 
     const container = $("pending-list");
+    const preservedPins = new Map();
+    let focusedPinId = null;
+    container.querySelectorAll("input[data-approval-pin-id]").forEach((input) => {
+      const aid = input.dataset.approvalPinId;
+      if (aid && input.value) preservedPins.set(aid, input.value);
+      if (aid && document.activeElement === input) focusedPinId = aid;
+    });
     container.textContent = "";
     if (list.length === 0) {
       const empty = document.createElement("div");
@@ -1346,6 +1898,10 @@
         pinInput.className = "input";
         pinInput.placeholder = d.pinPlaceholder;
         pinInput.autocomplete = "off";
+        pinInput.dataset.approvalPinId = item.id;
+        if (preservedPins.has(item.id)) {
+          pinInput.value = preservedPins.get(item.id);
+        }
         pinRow.append(pinInput);
         card.append(pinRow);
       }
@@ -1383,6 +1939,9 @@
 
       card.append(actions);
       container.append(card);
+      if (pinInput && focusedPinId === item.id) {
+        pinInput.focus();
+      }
     }
   }
 
@@ -1446,6 +2005,22 @@
         left.append(runChip);
       }
 
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.alignItems = "center";
+      actions.style.gap = "8px";
+      actions.style.flexShrink = "0";
+
+      if (appState && appState.exec_enabled && execTokens.some((tok) => tok.id === g.token_id)) {
+        const adjustBtn = document.createElement("button");
+        adjustBtn.type = "button";
+        adjustBtn.className = "btn btn-outline btn-sm";
+        adjustBtn.dataset.adjustTokenId = g.token_id;
+        adjustBtn.textContent = d.btnAdjust;
+        adjustBtn.addEventListener("click", () => openTimedModal(g.token_id, g.tier));
+        actions.append(adjustBtn);
+      }
+
       const revokeBtn = document.createElement("button");
       revokeBtn.type = "button";
       revokeBtn.className = "btn btn-ghost btn-sm";
@@ -1458,7 +2033,8 @@
         }
       });
 
-      row.append(left, revokeBtn);
+      actions.append(revokeBtn);
+      row.append(left, actions);
       container.append(row);
     }
 
@@ -1782,7 +2358,8 @@
         if (timedWasOpen) showToast(t().tmGrantChanged);
         captureRevision = 0;
         session++;
-        knownPendingIds.clear();
+        knownPendingIds.clear(); knownTaskPendingIds.clear();
+        clearDismissedHandoffNotices(true);
       } else if (
         next.seq < currentSeq
         || (next.seq === currentSeq && nextRevision < captureRevision)
@@ -1812,7 +2389,8 @@
       currentSeq = 0;
       recentPage = 1;
       sessionsPage = 1;
-      knownPendingIds.clear();
+      knownPendingIds.clear(); knownTaskPendingIds.clear();
+      clearDismissedHandoffNotices(true);
       stopPolling();
       closeTimedModal();
       setConnBadge("offline");
@@ -1825,6 +2403,7 @@
       $("logout-btn").classList.add("hidden");
       $("notify-btn").classList.add("hidden");
       $("timed-banner").classList.add("hidden");
+      renderHandoffNotice();
       return;
     }
 
@@ -1845,6 +2424,21 @@
     }
     knownPendingIds = new Set(nextPending.map((i) => i.id));
 
+    const nextTaskPending = next.pending_task_approvals || [];
+    for (const item of nextTaskPending) {
+      if (!knownTaskPendingIds.has(item.task_id)) {
+        notifyNewTaskPending(item);
+      }
+    }
+    knownTaskPendingIds = new Set(nextTaskPending.map((i) => i.task_id));
+
+    const activeHandoffIds = new Set(
+      (next.awaiting_muse_handoffs || [])
+        .map((item) => item && item.task_id)
+        .filter(Boolean),
+    );
+    syncDismissedHandoffNotices(next, activeHandoffIds);
+
     $("pair-view").classList.add("hidden");
     $("console-view").classList.remove("hidden");
     $("device-rename-btn").textContent = `${t().controllerPrefix}${(next.device && next.device.label) || guessDeviceName()}`;
@@ -1853,6 +2447,8 @@
     $("notify-btn").classList.remove("hidden");
 
     renderBanner();
+    renderHandoffNotice();
+    renderPendingTasks();
     renderPending();
     renderTimedGrants();
     if (!$("timed-modal-backdrop").classList.contains("hidden")) updateModalCopy(true);
@@ -1873,6 +2469,181 @@
       showToast(t().toastApproved);
     } catch (err) {
       buttons.forEach((b) => (b.disabled = false));
+      if (err && err.data && err.data.state) {
+        applyState(err.data.state);
+      }
+      showToast(errorMessage(err.code));
+    }
+  }
+
+  function formatShortCode(code) {
+    const trimmed = typeof code === "string" ? code.trim() : "";
+    if (!trimmed) return "";
+    const legacy = /^T-(\d+)$/i.exec(trimmed);
+    if (legacy) return `#${legacy[1]}`;
+    return trimmed;
+  }
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    try {
+      ta.focus();
+      ta.select();
+      if (!document.execCommand("copy")) {
+        throw new Error("execCommand copy failed");
+      }
+    } finally {
+      ta.remove();
+    }
+  }
+
+  function noticeTextFor(item) {
+    const shortCode = formatShortCode(item.short_code);
+    const codeSegment = shortCode ? ` ${shortCode}` : "";
+    const rawTitle = typeof item.title === "string" ? item.title.replace(/\s+/g, " ").trim() : "";
+    const title = rawTitle || item.task_id;
+    return t().handoffNoticeText.replace(/\{([012])\}/g, (_, k) => {
+      if (k === "0") return title;
+      if (k === "1") return item.task_id;
+      return codeSegment;
+    });
+  }
+
+  function renderHandoffNotice() {
+    const section = $("handoff-notice");
+    const container = $("handoff-notice-list");
+    if (!section || !container) return;
+    const list = ((appState && appState.awaiting_muse_handoffs) || []).filter(
+      (item) => item && item.task_id && !dismissedHandoffNotices.has(item.task_id),
+    );
+    if (list.length === 0) {
+      if (lastHandoffNoticeSig !== "" || container.childNodes.length > 0) {
+        container.textContent = "";
+      }
+      lastHandoffNoticeSig = "";
+      section.classList.add("hidden");
+      return;
+    }
+    const sig = JSON.stringify([
+      lang,
+      list.map((item) => [
+        item.task_id,
+        item.title || "",
+        formatShortCode(item.short_code),
+        item.token_label || (item.to && item.to.label) || "Muse",
+      ]),
+    ]);
+    if (sig === lastHandoffNoticeSig && !section.classList.contains("hidden")) {
+      return;
+    }
+    lastHandoffNoticeSig = sig;
+    container.textContent = "";
+    const d = t();
+    $("handoff-notice-title").textContent = d.handoffNoticeTitle;
+    $("handoff-notice-sub").textContent = d.handoffNoticeSub;
+    for (const item of list) {
+      const text = noticeTextFor(item);
+      const row = document.createElement("div");
+      row.className = "handoff-notice-item";
+
+      const head = document.createElement("div");
+      head.className = "handoff-notice-head";
+      const meta = document.createElement("div");
+      meta.className = "handoff-notice-meta";
+      const targetLabel = item.token_label || (item.to && item.to.label) || "Muse";
+      const targetBadge = document.createElement("span");
+      targetBadge.className = "pill handoff-notice-target";
+      targetBadge.textContent = targetLabel;
+      meta.append(targetBadge);
+
+      const shortCode = formatShortCode(item.short_code);
+      if (shortCode) {
+        const codeBadge = document.createElement("span");
+        codeBadge.className = "pill handoff-notice-code";
+        codeBadge.textContent = shortCode;
+        meta.append(codeBadge);
+      }
+
+      const dismiss = document.createElement("button");
+      dismiss.type = "button";
+      dismiss.className = "btn btn-ghost btn-sm";
+      dismiss.textContent = d.handoffNoticeDismiss;
+      dismiss.addEventListener("click", () => {
+        dismissedHandoffNotices.add(item.task_id);
+        saveDismissedHandoffNotices();
+        renderHandoffNotice();
+      });
+      head.append(meta, dismiss);
+
+      const box = document.createElement("div");
+      box.className = "cmd-box";
+      const pre = document.createElement("pre");
+      pre.className = "cmd-text handoff-notice-text";
+      pre.textContent = text;
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "icon-btn";
+      copyBtn.title = d.handoffNoticeCopy;
+      copyBtn.setAttribute("aria-label", d.handoffNoticeCopy);
+      copyBtn.append(createCopyIcon());
+      let copyResetTimer = null;
+      copyBtn.addEventListener("click", async () => {
+        const copySession = session;
+        try {
+          await copyTextToClipboard(text);
+          if (session !== copySession) return;
+          copyBtn.textContent = "";
+          copyBtn.append(createCheckIcon());
+          showToast(t().handoffNoticeCopied);
+          if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(() => {
+            copyResetTimer = null;
+            copyBtn.textContent = "";
+            copyBtn.append(createCopyIcon());
+          }, 1800);
+        } catch (_) {
+          if (session !== copySession) return;
+          showToast(t().copyFailed);
+        }
+      });
+      box.append(pre, copyBtn);
+      row.append(head, box);
+      container.append(row);
+    }
+    section.classList.remove("hidden");
+  }
+
+  async function handleDecideTask(taskId, decision, pin, cardEl, isReverse) {
+    const buttons = cardEl.querySelectorAll("button");
+    buttons.forEach((b) => (b.disabled = true));
+    try {
+      const res = await apiPost(`/approval/api/task-approvals/${encodeURIComponent(taskId)}/decide`, {
+        decision,
+        pin: pin || undefined,
+      });
+      if (res.state) applyState(res.state);
+      showToast(
+        decision === "approve"
+          ? isReverse
+            ? t().taskToastApprovedSend
+            : t().taskToastApproved
+          : t().taskToastDenied,
+      );
+    } catch (err) {
+      buttons.forEach((b) => (b.disabled = false));
+      if (err && err.data && err.data.state) {
+        applyState(err.data.state);
+      }
       showToast(errorMessage(err.code));
     }
   }
@@ -2151,18 +2922,19 @@
   function getSelectedDurationSec() {
     if (modalPreset !== "custom" && modalPreset !== "custom_days") return Number(modalPreset);
     const days = modalPreset === "custom_days";
+    const maxDays = 365; // timai fork: both tiers
     const raw = $(days ? "tm-days-input" : "tm-hours-input").value;
-    if (!/^[0-9]+$/.test(raw) || Number(raw) < 1 || Number(raw) > (days ? 365 : 24)) return 0;
+    if (!/^[0-9]+$/.test(raw) || Number(raw) < 1 || Number(raw) > (days ? maxDays : 24)) return 0;
     return Number(raw) * (days ? 86400 : 3600);
   }
 
   function getLongConfirmExpected() {
     const durSec = getSelectedDurationSec();
+    if (modalTier === "full" && durSec > 24 * 3600) {
+      return { required: true, kind: "full_days", expected: String(Math.round(durSec / 86400)) };
+    }
     if (modalTier === "full" && durSec > 4 * 3600) {
-      const byDays = modalPreset === "custom_days";
-      return byDays
-        ? { required: true, kind: "days", expected: String(Math.round(durSec / 86400)) }
-        : { required: true, kind: "hours", expected: String(Math.round(durSec / 3600)) };
+      return { required: true, kind: "hours", expected: String(Math.round(durSec / 3600)) };
     }
     if (modalTier === "sandbox" && durSec > 24 * 3600) {
       return { required: true, kind: "days", expected: String(Math.round(durSec / 86400)) };
@@ -2322,18 +3094,36 @@
   let modalPreserveConflictError = false;
   let modalSubmitting = false;
   let modalGeneration = 0;
+  function resolveExposureChannel() {
+    var raw = appState && appState.exposure_channel;
+    if (
+      raw === "cloudflare_named" ||
+      raw === "tailscale_funnel" ||
+      raw === "tailscale_serve" ||
+      raw === "local"
+    ) {
+      return raw;
+    }
+    var exp = appState && appState.exposure;
+    if (exp === "tailnet") return "tailscale_serve";
+    if (exp === "local") return "local";
+    return "public";
+  }
+
   function updateModalCopy(fromPoll) {
     const d = t();
     const isFull = modalTier === "full";
     const selectedIds = getSelectedGrantTokenIds();
     if (isFull && selectedIds.length > 1) selectedIds.length = 0;
     modalSelectedTokens = new Set(selectedIds);
+    const exposureChannel = resolveExposureChannel();
     const intent = JSON.stringify([
       expectedGrants(selectedIds),
       modalTier,
       modalPreset,
       $("tm-hours-input").value,
       $("tm-days-input").value,
+      exposureChannel,
     ]);
     if (modalIntent !== intent) {
       modalIntent = intent;
@@ -2375,8 +3165,9 @@
     $("tm-preset-3600").textContent = d.tmPreset60;
     $("tm-custom-btn").textContent = d.tmCustomBtn;
     $("tm-custom-days-btn").textContent = d.tmCustomDaysBtn;
-    $("tm-custom-days-btn").classList.toggle("hidden", false);
+    $("tm-custom-days-btn").classList.remove("hidden");
     $("tm-hours-unit").textContent = d.tmHoursUnit;
+    $("tm-days-input").max = "365";
     $("tm-days-unit").textContent = d.tmDaysUnit;
     $("tm-cap1-title").textContent = isFull ? d.tmCap1TitleFull : d.tmCap1TitleSandbox;
     $("tm-cap1-desc").textContent = isFull ? d.tmCap1DescFull : d.tmCap1DescSandbox;
@@ -2402,14 +3193,46 @@
     $("tm-custom-wrap").classList.toggle("hidden", modalPreset !== "custom");
     $("tm-custom-days-wrap").classList.toggle("hidden", modalPreset !== "custom_days");
 
+    const exposureCallout = $("tm-exposure-callout");
+    exposureCallout.classList.toggle("hidden", !isFull);
+    if (isFull) {
+      const channel = exposureChannel;
+      const isPublic = channel === "public" || channel === "cloudflare_named" || channel === "tailscale_funnel";
+      exposureCallout.className = `exposure-callout ${isPublic ? "exposure-callout-public" : "exposure-callout-tailnet"}`;
+      $("tm-exposure-title").textContent = channel === "cloudflare_named"
+        ? d.tmExposureCloudflareTitle
+        : channel === "tailscale_funnel"
+          ? d.tmExposureFunnelTitle
+          : isPublic
+            ? d.tmExposurePublicTitle
+            : channel === "tailscale_serve"
+              ? d.tmExposureTailnetTitle
+              : d.tmExposureLocalTitle;
+      $("tm-exposure-desc").textContent = channel === "tailscale_funnel"
+        ? d.tmExposureFunnelDesc
+        : isPublic
+          ? d.tmExposurePublicDesc
+          : channel === "tailscale_serve"
+            ? d.tmExposureTailnetDesc
+            : d.tmExposureLocalDesc;
+    }
+
     const durSec = getSelectedDurationSec();
     const longConfirm = getLongConfirmExpected();
     $("tm-long-confirm-field").classList.toggle("hidden", !longConfirm.required);
     if (longConfirm.required) {
-      const tpl = longConfirm.kind === "days" ? d.tmLongDaysConfirmLabel : d.tmLongConfirmLabel;
+      const tpl = longConfirm.kind === "full_days"
+        ? d.tmLongFullDaysConfirmLabel
+        : longConfirm.kind === "days"
+          ? d.tmLongDaysConfirmLabel
+          : d.tmLongConfirmLabel;
       $("tm-long-confirm-label").textContent = tpl.replace("{0}", longConfirm.expected);
       $("tm-long-confirm-input").placeholder = d.tmLongConfirmPlaceholder.replace("{0}", longConfirm.expected);
     }
+    const mandatoryPinMissing = isFull && durSec > 24 * 3600 && !(appState && appState.has_pin);
+    const pinMissingNotice = $("tm-pin-missing-notice");
+    pinMissingNotice.classList.toggle("hidden", !mandatoryPinMissing);
+    pinMissingNotice.textContent = mandatoryPinMissing ? d.tmPinMissingExtendedFull : "";
     const needsPin = Boolean(appState && appState.has_pin && (isFull || durSec > 24 * 3600));
     $("tm-pin-field").classList.toggle("hidden", !needsPin);
 
@@ -2425,7 +3248,13 @@
   function startModalCountdownIfNeeded() {
     clearInterval(modalCountdownTimer);
     const durSec = getSelectedDurationSec();
-    modalCountdownLeft = modalTier === "full" || durSec > 24 * 3600 ? 5 : durSec > 3600 ? 3 : 0;
+    modalCountdownLeft = modalTier === "full" && durSec > 24 * 3600
+      ? 8
+      : modalTier === "full" || durSec > 24 * 3600
+        ? 5
+        : durSec > 3600
+          ? 3
+          : 0;
     updateModalConfirmState();
     if (modalCountdownLeft > 0) {
       modalCountdownTimer = setInterval(() => {
@@ -2444,8 +3273,9 @@
     const durSec = getSelectedDurationSec();
     const longConfirm = getLongConfirmExpected();
     const longConfirmOk = !longConfirm.required || $("tm-long-confirm-input").value.trim() === longConfirm.expected;
+    const mandatoryPinMissing = isFull && durSec > 24 * 3600 && !(appState && appState.has_pin);
     const needsPin = Boolean(appState && appState.has_pin && (isFull || durSec > 24 * 3600));
-    const pinOk = !needsPin || $("tm-pin-input").value.trim().length > 0;
+    const pinOk = !mandatoryPinMissing && (!needsPin || $("tm-pin-input").value.trim().length > 0);
     const btn = $("tm-confirm-btn");
     btn.className = `btn ${isFull ? "btn-danger-confirm" : "btn-warn-confirm"}`;
     const isCustom = modalPreset === "custom" || modalPreset === "custom_days";
@@ -2467,7 +3297,8 @@
   }
 
   let timedModalTrigger = null;
-  function openTimedModal() {
+  let timedModalTriggerTokenId = null;
+  function openTimedModal(presetTokenId, presetTier) {
     timedModalTrigger = document.activeElement;
     const tokens = getExecTokens();
     modalIntent = null;
@@ -2475,10 +3306,19 @@
       showToast(t().tmNoExecToken);
       return;
     }
-    const activeIds = new Set(((appState && appState.timed_grants) || []).map((g) => g.token_id));
-    const preferred = tokens.find((tok) => !activeIds.has(tok.id)) || tokens[0];
-    modalSelectedTokens = new Set([preferred.id]);
-    modalTier = "sandbox";
+    const targetId = typeof presetTokenId === "string" && tokens.some((tok) => tok.id === presetTokenId)
+      ? presetTokenId
+      : null;
+    timedModalTriggerTokenId = targetId;
+    if (targetId) {
+      modalSelectedTokens = new Set([targetId]);
+      modalTier = presetTier === "full" ? "full" : "sandbox";
+    } else {
+      const activeIds = new Set(((appState && appState.timed_grants) || []).map((g) => g.token_id));
+      const preferred = tokens.find((tok) => !activeIds.has(tok.id)) || tokens[0];
+      modalSelectedTokens = new Set([preferred.id]);
+      modalTier = "sandbox";
+    }
     modalPreset = "1800";
     $("tm-hours-input").value = "2";
     $("tm-days-input").value = "3";
@@ -2502,8 +3342,29 @@
     clearInterval(modalCountdownTimer);
     const wasOpen = !$("timed-modal-backdrop").classList.contains("hidden");
     $("timed-modal-backdrop").classList.add("hidden");
-    if (wasOpen && timedModalTrigger) timedModalTrigger.focus();
+    if (wasOpen) {
+      if (timedModalTrigger && timedModalTrigger.isConnected) {
+        timedModalTrigger.focus();
+      } else if (timedModalTriggerTokenId) {
+        const candidates = $("timed-list").querySelectorAll("[data-adjust-token-id]");
+        let nextBtn = null;
+        for (let i = 0; i < candidates.length; i++) {
+          if (candidates[i].dataset.adjustTokenId === timedModalTriggerTokenId) {
+            nextBtn = candidates[i];
+            break;
+          }
+        }
+        if (nextBtn) {
+          nextBtn.focus();
+        } else if ($("timed-switch")) {
+          $("timed-switch").focus();
+        }
+      } else if ($("timed-switch")) {
+        $("timed-switch").focus();
+      }
+    }
     timedModalTrigger = null;
+    timedModalTriggerTokenId = null;
   }
 
   async function submitTimedModal() {
@@ -2847,7 +3708,7 @@
       openTimedModal();
     }
   });
-  $("timed-add-btn").addEventListener("click", openTimedModal);
+  $("timed-add-btn").addEventListener("click", () => openTimedModal());
 
   $("revoke-sessions-btn").addEventListener("click", () => void handleRevokeSessions(null, null));
   $("tm-close-btn").addEventListener("click", closeTimedModal);

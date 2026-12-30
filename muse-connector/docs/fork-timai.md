@@ -1,18 +1,18 @@
-# Fork timai — MuseLink 0.6.5-timai.1
+# Fork timai — MuseLink 0.7.5-timai.1
 
-Fork này của `Aenvo/MuseLink` tag `v0.6.5` chỉ đổi **chính sách thời hạn auto-approve** để chạy bot dài hạn trên máy riêng. Không đổi protocol, auth, sandbox, audit.
+Fork này của `Aenvo/MuseLink` tag `v0.7.5` chỉ đổi **chính sách thời hạn auto-approve** để chạy bot dài hạn trên máy riêng. Không đổi protocol, auth, sandbox, audit.
 
 ## Đã sửa so với upstream
 
 | File | Thay đổi |
 |---|---|
-| `src-tauri/src/core/exec_runtime.rs` | `MAX_TIMED_GRANT_FULL_SECS` / `MAX_TIMED_GRANT_SANDBOX_SECS`: 24h/7d → **365 ngày** (cả hai tier). Thông báo lỗi tiếng Trung/Anh cập nhật theo. |
+| `src-tauri/src/core/exec_runtime.rs` | `MAX_TIMED_GRANT_FULL_SECS` / `MAX_TIMED_GRANT_SANDBOX_SECS`: 72h/7d → **365 ngày** (cả hai tier). Thông báo lỗi tiếng Trung/Anh cập nhật theo. |
 | `src-tauri/src/core/exec_runtime.rs` | `seed_startup_full_grants()`: nếu tồn tại marker **`~/.muse-bridge/autoexec-full`** và local exec đang bật → seed grant Full 365 ngày cho mọi token enabled có scope `exec`, **mỗi lần khởi động app** (grant của upstream chỉ sống trong RAM, reboot là mất). `granted_by = "timai_autostart"`. |
 | `src-tauri/src/service.rs` | Gọi seed ở startup. |
-| `src/components/timed-grant-dialog.tsx` | Custom days: 7 → **365**, cho phép dùng **days với tier Full** (upstream chặn); confirm-gõ-số dùng ngày khi chọn days. |
-| `src-tauri/src/core/remote_approval_assets/{app.js,index.html}` | Web console: cùng trần 365, bỏ ẩn nút days khi tier Full. |
+| `src/components/timed-grant-dialog.tsx` | Custom days: 7 → **365**, cả hai tier (upstream 0.7.5: Full 3 ngày / Sandbox 7 ngày); xác nhận gõ-số và countdown theo upstream. |
+| `src-tauri/src/core/remote_approval_assets/{app.js,index.html}` | Web console: cùng trần 365 cho cả hai tier. |
 | `src-tauri/src/updater.rs` | **Tắt auto-update + tắt cài update trong app** (bản chính thức sẽ đè mất patch). Nâng cấp/rollback: cài .deb thủ công. |
-| version | `0.6.5-timai.1` (tauri.conf.json, Cargo.toml, package.json). |
+| version | `0.7.5-timai.1` (tauri.conf.json, Cargo.toml, package.json). |
 
 ## Giữ nguyên có chủ đích
 
@@ -34,7 +34,7 @@ rm ~/.muse-bridge/autoexec-full
 ## Rollback về bản chính thức
 
 ```bash
-sudo dpkg -i ~/Applications/muselink-upgrade-2026-12-15/backup/MuseLink-0.6.5-linux-x64.deb
+sudo dpkg -i ~/Applications/muselink-upgrade-2026-12-30/backup/MuseLink-0.7.5-linux-x64.deb
 rm -f ~/.muse-bridge/autoexec-full
 ```
 

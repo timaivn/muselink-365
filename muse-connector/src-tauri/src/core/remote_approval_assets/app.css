@@ -776,6 +776,38 @@ select,
   color: var(--danger-foreground);
 }
 
+.exposure-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid var(--border);
+}
+
+.exposure-callout-public {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-foreground);
+}
+
+.exposure-callout-tailnet {
+  background: var(--warn-soft);
+  border-color: var(--warn-pill-border);
+  color: var(--warn-text);
+}
+
+.exposure-callout-title {
+  font-weight: 600;
+}
+
+.exposure-callout-desc {
+  color: var(--foreground);
+  opacity: 0.88;
+}
+
 .empty-state {
   padding: 20px 12px;
   text-align: center;
@@ -878,6 +910,54 @@ select,
   word-break: break-all;
   flex: 1;
   min-width: 0;
+}
+
+.handoff-notice-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.handoff-notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.handoff-notice-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.handoff-notice-target {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.handoff-notice-code {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.handoff-notice-text {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.handoff-notice-item .icon-btn {
+  flex-shrink: 0;
 }
 
 .approval-tags {

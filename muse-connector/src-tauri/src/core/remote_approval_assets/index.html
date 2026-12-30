@@ -102,6 +102,28 @@
     <!-- Authenticated Console View -->
     <section id="console-view" class="console-grid hidden">
       <div class="col-main">
+        <!-- Reminder to paste into Muse after approving a reverse handoff -->
+        <section id="handoff-notice" class="card hidden">
+          <div class="section-head">
+            <div class="section-head-copy">
+              <h2 id="handoff-notice-title"></h2>
+              <p id="handoff-notice-sub" class="muted small"></p>
+            </div>
+          </div>
+          <div id="handoff-notice-list" class="stack-md"></div>
+        </section>
+
+        <!-- Pending Collaboration Task Approvals -->
+        <section id="task-pending-section" class="card hidden">
+          <div class="section-head">
+            <div class="section-head-copy">
+              <h2 id="task-pending-title"></h2>
+              <p id="task-pending-sub" class="muted small"></p>
+            </div>
+          </div>
+          <div id="task-pending-list" class="stack-md"></div>
+        </section>
+
         <!-- Pending Approvals -->
         <section class="card">
           <div class="section-head">
@@ -248,6 +270,12 @@
           <p id="tm-duration-error" role="alert" class="warn-hint tiny hidden"></p>
         </div>
 
+        <!-- Network Exposure Callout (Full tier) -->
+        <div id="tm-exposure-callout" class="exposure-callout hidden" role="note">
+          <div class="exposure-callout-title" id="tm-exposure-title"></div>
+          <div class="exposure-callout-desc" id="tm-exposure-desc"></div>
+        </div>
+
         <!-- Structured Risk Capability Card -->
         <div class="risk-panel" id="tm-risk-panel">
           <div class="risk-item">
@@ -298,6 +326,8 @@
           <span id="tm-pin-label" class="field-label"></span>
           <input id="tm-pin-input" class="input input-mono" type="password" autocomplete="off" />
         </label>
+
+        <p id="tm-pin-missing-notice" role="alert" class="warn-hint tiny hidden"></p>
 
         <div id="tm-error" role="alert" class="alert alert-danger hidden"></div>
       </div>

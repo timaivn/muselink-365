@@ -7,7 +7,9 @@ import { Field, FieldGroup, FieldLabel, FieldContent, FieldDescription } from "@
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ClearLogsDialog, { type ClearLogsScope } from "@/components/clear-logs-dialog";
+import ArchivedCollabDialog from "@/components/archived-collab-dialog";
 import LogExportDialog from "@/components/log-export-dialog";
+import SearchBackendSection from "@/components/search-backend-section";
 import type { Confirmation } from "@/components/feedback";
 import type { Language } from "@/lib/i18n";
 import { formatBytes, type BridgeModel, type IndexStatus } from "@/lib/use-bridge";
@@ -41,6 +43,7 @@ export default function Settings({
   const [exportOpen, setExportOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [clearScope, setClearScope] = useState<ClearLogsScope>("all");
+  const [archivedOpen, setArchivedOpen] = useState(false);
 
   useEffect(() => {
     if (!clearLogsRequest) return;
@@ -60,15 +63,34 @@ export default function Settings({
     && indexStatus.state !== "cleared" && indexStatus.state !== "clearing";
   const canRebuildIndex = indexStatus.state === "cleared" && savedSearch;
   const tokenCount = s.agent_tokens.length;
+  const archivedSpacesCount = s.agent_tasks?.archived_spaces_count ?? 0;
+  const archivedTasksCount = s.agent_tasks?.archived_tasks_count ?? 0;
+  const archivedBytes = s.agent_tasks?.archived_bytes ?? 0;
+  const archivedSummary =
+    archivedSpacesCount > 0 && archivedTasksCount > 0
+      ? t(
+          "已归档 {0} 个空间、{1} 项任务 · 占用 {2}",
+          archivedSpacesCount,
+          archivedTasksCount,
+          formatBytes(archivedBytes),
+        )
+      : archivedSpacesCount > 0
+        ? t("已归档 {0} 个空间 · 占用 {1}", archivedSpacesCount, formatBytes(archivedBytes))
+        : archivedTasksCount > 0
+          ? t("已归档 {0} 项任务 · 占用 {1}", archivedTasksCount, formatBytes(archivedBytes))
+          : t("暂无已归档的空间或任务");
   const legacyApiEnabled = s.legacy_api_enabled;
   const canToggleLegacyApi = legacyApiEnabled || s.legacy_api_can_enable;
 
+  const searchBackendMode = s.desktop.search_backend?.mode ?? "auto";
   const indexDescription = `${
     !savedSearch && indexStatus.state === "waiting"
       ? t("保存搜索授权后，连接器会在后台建立索引。")
-      : indexStatus.state === "ready" && s.platform === "macos"
-        ? t("Spotlight 索引已就绪")
-        : t(indexLabels[indexStatus.state])
+      : indexStatus.state === "ready" && searchBackendMode === "external_command"
+        ? t("外部搜索命令已就绪")
+        : indexStatus.state === "ready" && s.platform === "macos"
+          ? t("Spotlight 索引已就绪")
+          : t(indexLabels[indexStatus.state])
   }${indexStatus.bytes != null ? t(" · 占用 {0}", formatBytes(indexStatus.bytes)) : ""}`;
 
   return (
@@ -137,6 +159,18 @@ export default function Settings({
                 checked={s.desktop.update_notifications_enabled ?? true}
                 disabled={!!busy}
                 onCheckedChange={updateNotificationsEnabled => void run(t("正在保存更新提醒偏好"), "save_preferences", { updateNotificationsEnabled }, t("更新提醒偏好已保存"))}
+              />
+            </Field>
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldLabel htmlFor="task-notifications">{t("协作任务状态变更时发送桌面通知")}</FieldLabel>
+                <FieldDescription>{t("窗口在后台或最小化时，当任务需要你确认、回答、验收或出现异常时发送系统通知。")}</FieldDescription>
+              </FieldContent>
+              <Switch
+                id="task-notifications"
+                checked={s.desktop.task_notifications_enabled ?? true}
+                disabled={!!busy}
+                onCheckedChange={taskNotificationsEnabled => void run(t("正在保存协作通知偏好"), "save_preferences", { taskNotificationsEnabled }, t("协作通知偏好已保存"))}
               />
             </Field>
           </FieldGroup>
@@ -209,7 +243,28 @@ export default function Settings({
             </div>
           </div>
 
-          {/* 3. 日志数据 */}
+          {/* 2.5 搜索引擎 */}
+          <SearchBackendSection bridge={bridge} confirm={confirm} />
+
+          {/* 3. 已归档的协作 */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-sm font-medium text-foreground">{t("已归档的协作")}</p>
+              <p className="text-caption text-muted-foreground">{archivedSummary}</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!!busy || !isTauri()}
+                onClick={() => setArchivedOpen(true)}
+              >
+                {t("管理归档")}
+              </Button>
+            </div>
+          </div>
+
+          {/* 4. 日志数据 */}
           <div id="settings-logs-row" tabIndex={-1} className="flex flex-col gap-3 rounded-lg focus-visible:outline focus-visible:outline-ring sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm font-medium text-foreground">{t("日志数据")}</p>
@@ -287,7 +342,7 @@ export default function Settings({
             <FieldContent>
               <FieldLabel htmlFor="legacy-api-enabled">{t("旧版 /api 接口")}</FieldLabel>
               <FieldDescription>
-                {t("仅用于兼容早期 File Bridge（/api/*），需先在「文件权限」保存指定文件夹后才可开启；MuseLink v0.1.0 及以上用户无需开启。")}
+                {t("仅用于兼容早期 File Bridge（/api/*），需先在「权限」保存指定文件夹后才可开启；MuseLink v0.1.0 及以上用户无需开启。")}
               </FieldDescription>
             </FieldContent>
             <Switch
@@ -357,6 +412,12 @@ export default function Settings({
         onOpenChange={setClearOpen}
         bridge={bridge}
         defaultScope={clearScope}
+      />
+      <ArchivedCollabDialog
+        open={archivedOpen}
+        onOpenChange={setArchivedOpen}
+        bridge={bridge}
+        confirm={confirm}
       />
       <LogExportDialog open={exportOpen} onOpenChange={setExportOpen} bridge={bridge} />
     </div>

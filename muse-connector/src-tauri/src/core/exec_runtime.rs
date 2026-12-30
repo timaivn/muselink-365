@@ -17,8 +17,8 @@ use super::config::{
     DEFAULT_EXEC_CONCURRENCY_LIMIT, MAX_EXEC_CONCURRENCY_LIMIT, MIN_EXEC_CONCURRENCY_LIMIT,
 };
 use super::exec_policy::{
-    DEFAULT_WAIT_MS, ExecMode, ExecRequest, MAX_WAIT_MS, RiskTier, ValidatedExec, evaluate,
-    validate_request,
+    DEFAULT_WAIT_MS, ExecMode, ExecRequest, MAX_WAIT_MS, RiskTier, ValidatedExec,
+    evaluate_in_workspace, validate_request,
 };
 use super::sandbox::{self, SandboxBackend};
 use super::token;
@@ -31,7 +31,7 @@ const JOB_RETENTION: Duration = Duration::from_secs(15 * 60);
 pub(crate) const APPROVAL_TTL_LOCAL_SECS: u64 = 180;
 pub(crate) const APPROVAL_TTL_REMOTE_SECS: u64 = 180;
 pub(crate) const MIN_TIMED_GRANT_SECS: u64 = 60;
-// timai fork: raised from 24h / 7d to 365 days (see docs/fork-timai.md).
+// timai fork: raised from upstream 72h Full / 7d Sandbox to 365 days (see docs/fork-timai.md).
 pub(crate) const MAX_TIMED_GRANT_FULL_SECS: u64 = 365 * 24 * 60 * 60;
 pub(crate) const MAX_TIMED_GRANT_SANDBOX_SECS: u64 = 365 * 24 * 60 * 60;
 pub(crate) const TIMED_GRANT_LONG_SANDBOX_THRESHOLD_SECS: u64 = 24 * 60 * 60;
@@ -91,6 +91,59 @@ pub(crate) enum TimedRevokeTarget<'a> {
     All,
 }
 
+const ALL_LANGUAGES: [crate::profile::Language; 4] = [
+    crate::profile::Language::Chinese,
+    crate::profile::Language::English,
+    crate::profile::Language::Japanese,
+    crate::profile::Language::Korean,
+];
+
+fn full_single_token_error_in(lang: crate::profile::Language) -> &'static str {
+    lang.text(
+        "完全放行仅支持逐个 Muse 令牌单独开启",
+        "Full auto-approve can only be enabled for one Muse token at a time",
+        "完全自動承認は Muse トークンごとに 1 つずつ有効にする必要があります",
+        "전체 자동 승인은 Muse 토큰마다 하나씩만 활성화할 수 있습니다",
+    )
+}
+
+fn full_other_token_active_error_in(lang: crate::profile::Language) -> &'static str {
+    lang.text(
+        "已有其他 Muse 开启了完全放行，请先撤销后再开启",
+        "Another Muse already has an active Full grant. Revoke it first.",
+        "別の Muse で完全自動承認が有効です。先に取り消してください",
+        "다른 Muse에 전체 허용이 이미 활성화되어 있습니다. 먼저 회수하세요",
+    )
+}
+
+pub(crate) fn full_single_token_error() -> String {
+    full_single_token_error_in(crate::profile::current_language()).to_owned()
+}
+
+pub(crate) fn full_other_token_active_error() -> String {
+    full_other_token_active_error_in(crate::profile::current_language()).to_owned()
+}
+
+pub(crate) fn is_full_single_token_error(msg: &str) -> bool {
+    ALL_LANGUAGES
+        .iter()
+        .any(|&lang| full_single_token_error_in(lang) == msg)
+}
+
+pub(crate) fn is_full_other_token_active_error(msg: &str) -> bool {
+    ALL_LANGUAGES
+        .iter()
+        .any(|&lang| full_other_token_active_error_in(lang) == msg)
+}
+
+#[cfg(test)]
+pub(crate) fn full_grant_error_variants_for_test() -> ([&'static str; 4], [&'static str; 4]) {
+    (
+        ALL_LANGUAGES.map(full_single_token_error_in),
+        ALL_LANGUAGES.map(full_other_token_active_error_in),
+    )
+}
+
 impl TimedGrantTier {
     pub(crate) fn as_str(self) -> &'static str {
         match self {
@@ -108,6 +161,10 @@ impl TimedGrantTier {
 
     pub(crate) fn valid_duration(self, seconds: u64) -> bool {
         (MIN_TIMED_GRANT_SECS..=self.max_duration_secs()).contains(&seconds)
+    }
+
+    pub(crate) fn requires_configured_pin(self, duration_sec: u64) -> bool {
+        self == Self::Full && duration_sec > 24 * 60 * 60
     }
 
     pub(crate) fn requires_remote_pin(self, duration_sec: u64) -> bool {
@@ -699,6 +756,9 @@ struct CapabilityState {
 }
 
 pub(crate) struct ExecRuntime {
+    // Serialize desktop PIN changes with the mandatory check for extended
+    // remote Full grants. Never take this gate from inside the job state lock.
+    pub(crate) remote_pin_gate: Mutex<()>,
     pub(crate) run_id: String,
     access: Arc<AccessRuntime>,
     home: PathBuf,
@@ -807,6 +867,7 @@ impl ExecRuntime {
         // 待重新检测或重启沙箱可用后按原设置平滑恢复，不中断用户体验。
         Arc::new(Self {
             run_id: token::generate(),
+            remote_pin_gate: Mutex::new(()),
             access,
             home: home.to_path_buf(),
             temp_root: home.join("exec-tmp"),
@@ -902,7 +963,12 @@ impl ExecRuntime {
         if !self.is_enabled() {
             return;
         }
-        if !self.home.join(".muse-bridge").join("autoexec-full").is_file() {
+        if !self
+            .home
+            .join(".muse-bridge")
+            .join("autoexec-full")
+            .is_file()
+        {
             return;
         }
         let token_ids: Vec<String> = self
@@ -1477,14 +1543,14 @@ impl ExecRuntime {
                 TimedGrantTier::Sandbox => crate::profile::msg(
                     "沙箱内限时免审批时长须在 1 分钟至 365 天之间",
                     "Sandbox timed auto-approve duration must be between 1 minute and 365 days",
-                    "サンドボックス内の期限付き自動承認は 1 分〜7 日の範囲で指定してください",
-                    "샌드박스 시간 제한 자동 승인 기간은 1분에서 7일 사이여야 합니다",
+                    "サンドボックス内の期限付き自動承認は 1 分〜365 日の範囲で指定してください",
+                    "샌드박스 시간 제한 자동 승인 기간은 1분에서 365일 사이여야 합니다",
                 ),
                 TimedGrantTier::Full => crate::profile::msg(
                     "完全放行时长须在 1 分钟至 365 天之间",
                     "Full auto-approve duration must be between 1 minute and 365 days",
-                    "完全自動承認の期間は 1 分〜24 時間の範囲で指定してください",
-                    "전체 자동 승인 기간은 1분에서 24시간 사이여야 합니다",
+                    "完全自動承認の期間は 1 分〜365 日の範囲で指定してください",
+                    "전체 자동 승인 기간은 1분에서 365일 사이여야 합니다",
                 ),
             });
         }
@@ -1505,12 +1571,7 @@ impl ExecRuntime {
             ));
         }
         if tier == TimedGrantTier::Full && unique_ids.len() > 1 {
-            return Err(crate::profile::msg(
-                "完全放行仅支持逐个 Muse 令牌单独开启",
-                "Full auto-approve can only be enabled for one Muse token at a time",
-                "完全自動承認は Muse トークンごとに 1 つずつ有効にする必要があります",
-                "전체 자동 승인은 Muse 토큰마다 하나씩만 활성화할 수 있습니다",
-            ));
+            return Err(full_single_token_error());
         }
         // Keep token rotations, updates, and permission changes outside the check/commit window.
         let access_guard = self.access.legacy_requests.read().unwrap();
@@ -1553,6 +1614,19 @@ impl ExecRuntime {
                 drop(access_guard);
                 self.finish_prune(outcome);
                 return Err(ERR_GRANT_CHANGED.into());
+            }
+            // Check after pruning and under the insertion lock. Concurrent
+            // single-token requests must not create two active Full grants.
+            if tier == TimedGrantTier::Full
+                && state
+                    .timed_grants
+                    .values()
+                    .any(|g| g.tier == TimedGrantTier::Full && g.token_id != unique_ids[0])
+            {
+                drop(state);
+                drop(access_guard);
+                self.finish_prune(outcome);
+                return Err(full_other_token_active_error());
             }
             let created_at = now_iso();
             let expires_at = now + delta;
@@ -2139,7 +2213,10 @@ impl ExecRuntime {
 
         let (workspace_dir, sensitive_workspace) =
             authorized_workspace_for(&self.access, principal, &validated.root, &validated.cwd_rel)?;
-        let verdict = evaluate(&validated, sensitive_workspace);
+        let verdict =
+            evaluate_in_workspace(&validated, &workspace_dir, sensitive_workspace, |path| {
+                self.access.is_protected_path(path) || self.access.is_write_protected_path(path)
+            });
         let workspace_key = normalize_workspace_key(&workspace_dir);
         let session_key = (principal.token_id.clone(), workspace_key.clone());
         let token_label = principal.display_label();
@@ -3335,15 +3412,243 @@ mod tests {
     #[test]
     fn duration_boundaries_honor_min_and_tier_limits() {
         // timai fork: both tiers now cap at 365 days, so the per-tier boundary
-        // split (24h vs 7d) from upstream no longer applies.
+        // split (72h vs 7d) from upstream no longer applies.
         for tier in [TimedGrantTier::Sandbox, TimedGrantTier::Full] {
             for invalid in [0, 59, 365 * 86400 + 1, u64::MAX] {
                 assert!(!tier.valid_duration(invalid));
             }
-            for valid in [60, 900, 1800, 3600, 5400, 4 * 3600, 24 * 3600, 7 * 86400, 365 * 86400] {
+            for valid in [
+                60,
+                900,
+                1800,
+                3600,
+                5400,
+                4 * 3600,
+                24 * 3600,
+                7 * 86400,
+                365 * 86400,
+            ] {
                 assert!(tier.valid_duration(valid));
             }
         }
+    }
+
+    #[test]
+    fn v075_full_requires_pin_and_rejects_multiple_tokens_at_72h() {
+        for duration in [0, 60, 86400, 2 * 86400, 3 * 86400, u64::MAX] {
+            assert!(TimedGrantTier::Full.requires_remote_pin(duration));
+        }
+        let home = std::env::temp_dir().join(format!("muse-full-{}", token::generate()));
+        std::fs::create_dir_all(&home).unwrap();
+        let (access, err) = AccessRuntime::open(&RuntimeProfile {
+            kind: ProfileKind::Development,
+            home: home.clone(),
+            onboarding_qa: false,
+        });
+        assert!(err.is_none());
+        let exec = ExecRuntime::new(&home, true, access);
+        let intent = GrantExpectation {
+            run_id: exec.run_id.clone(),
+            targets: Default::default(),
+        };
+        let err = exec
+            .grant_timed_auto_approve_batch(
+                &["one".into(), "two".into()],
+                TimedGrantTier::Full,
+                72 * 3600,
+                ApprovalActor::LocalDesktop,
+                &intent,
+            )
+            .unwrap_err();
+        assert_eq!(err, full_single_token_error());
+        assert!(exec.active_timed_grants().is_empty());
+        std::fs::remove_dir_all(home).unwrap();
+    }
+
+    // timai fork: marker file seeds 365-day Full grants on startup, and only then.
+    #[test]
+    fn timai_marker_seeds_full_grants_only_when_present_and_enabled() {
+        use crate::core::access::{AccessPolicy, GrantScope, ScopeMode};
+        use crate::core::agent_tokens::{AgentTokenDraft, AgentTokenScopes};
+        let home = std::env::temp_dir().join(format!("muse-exclusive-{}", token::generate()));
+        let root = home.join("work");
+        std::fs::create_dir_all(&root).unwrap();
+        let (access, err) = AccessRuntime::open(&RuntimeProfile {
+            kind: ProfileKind::Development,
+            home: home.clone(),
+            onboarding_qa: false,
+        });
+        assert!(err.is_none());
+        access
+            .save_and_reconcile(
+                AccessPolicy {
+                    mode: ScopeMode::Folders,
+                    roots: [("work".into(), root)].into(),
+                    read: GrantScope::Folders,
+                    write: GrantScope::Folders,
+                    search: GrantScope::Folders,
+                    ..Default::default()
+                },
+                true,
+                || {},
+            )
+            .unwrap();
+        let ids = ["A", "B"].map(|label| {
+            access
+                .create_agent_token(
+                    AgentTokenDraft {
+                        note: label.into(),
+                        scopes: AgentTokenScopes {
+                            read: true,
+                            write: true,
+                            search: true,
+                            exec: true,
+                            agent_tasks: false,
+                        },
+                        ..Default::default()
+                    },
+                    true,
+                    |_| {},
+                )
+                .unwrap()
+                .token
+                .id
+        });
+        let exec = ExecRuntime::new(&home, true, access.clone());
+        exec.seed_startup_full_grants();
+        assert!(exec.active_timed_grants().is_empty());
+
+        std::fs::create_dir_all(home.join(".muse-bridge")).unwrap();
+        std::fs::write(home.join(".muse-bridge/autoexec-full"), "").unwrap();
+        let disabled = ExecRuntime::new(&home, false, access.clone());
+        disabled.seed_startup_full_grants();
+        assert!(disabled.active_timed_grants().is_empty());
+
+        exec.seed_startup_full_grants();
+        let grants = exec.active_timed_grants();
+        assert_eq!(grants.len(), ids.len());
+        assert!(grants.iter().all(|g| ids.contains(&g.token_id)
+            && g.tier == TimedGrantTier::Full
+            && g.duration_sec == 365 * 86400));
+        drop(disabled);
+        drop(exec);
+        std::fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn v075_concurrent_full_grants_exclude_other_tokens_but_allow_renewal() {
+        use crate::core::access::{AccessPolicy, GrantScope, ScopeMode};
+        use crate::core::agent_tokens::{AgentTokenDraft, AgentTokenScopes};
+        let home = std::env::temp_dir().join(format!("muse-exclusive-{}", token::generate()));
+        let root = home.join("work");
+        std::fs::create_dir_all(&root).unwrap();
+        let (access, err) = AccessRuntime::open(&RuntimeProfile {
+            kind: ProfileKind::Development,
+            home: home.clone(),
+            onboarding_qa: false,
+        });
+        assert!(err.is_none());
+        access
+            .save_and_reconcile(
+                AccessPolicy {
+                    mode: ScopeMode::Folders,
+                    roots: [("work".into(), root)].into(),
+                    read: GrantScope::Folders,
+                    write: GrantScope::Folders,
+                    search: GrantScope::Folders,
+                    ..Default::default()
+                },
+                true,
+                || {},
+            )
+            .unwrap();
+        let ids = ["A", "B"].map(|label| {
+            access
+                .create_agent_token(
+                    AgentTokenDraft {
+                        note: label.into(),
+                        scopes: AgentTokenScopes {
+                            read: true,
+                            write: true,
+                            search: true,
+                            exec: true,
+                            agent_tasks: false,
+                        },
+                        ..Default::default()
+                    },
+                    true,
+                    |_| {},
+                )
+                .unwrap()
+                .token
+                .id
+        });
+        let exec = ExecRuntime::new(&home, true, access.clone());
+        let grant = |id: &String, tier: TimedGrantTier, grant_id: Option<String>| {
+            let token = access
+                .agent_token_views(true)
+                .into_iter()
+                .find(|v| v.id == *id)
+                .unwrap();
+            let expected = GrantExpectation {
+                run_id: exec.run_id.clone(),
+                targets: [(
+                    id.clone(),
+                    ExpectedGrant {
+                        grant_version: token.grant_version,
+                        grant_id,
+                    },
+                )]
+                .into(),
+            };
+            exec.grant_timed_auto_approve_batch(
+                std::slice::from_ref(id),
+                tier,
+                72 * 3600,
+                ApprovalActor::LocalDesktop,
+                &expected,
+            )
+        };
+        let start = std::sync::Barrier::new(2);
+        let outcomes = std::thread::scope(|s| {
+            let handles = ids.each_ref().map(|id| {
+                s.spawn(|| {
+                    start.wait();
+                    grant(id, TimedGrantTier::Full, None)
+                })
+            });
+            handles.map(|h| h.join().unwrap())
+        });
+        let winner = usize::from(outcomes[0].is_err());
+        let other = 1 - winner;
+        let first = &outcomes[winner].as_ref().unwrap()[0];
+        assert_eq!(
+            outcomes[other].as_ref().unwrap_err(),
+            &full_other_token_active_error()
+        );
+        assert_eq!(exec.active_timed_grants().len(), 1);
+        let renewal = grant(
+            &ids[winner],
+            TimedGrantTier::Full,
+            Some(first.grant_id.clone()),
+        )
+        .unwrap();
+        assert_ne!(first.grant_id, renewal[0].grant_id);
+        let sandbox = grant(&ids[other], TimedGrantTier::Sandbox, None).unwrap();
+        assert_eq!(exec.active_timed_grants().len(), 2);
+        let promote = || {
+            grant(
+                &ids[other],
+                TimedGrantTier::Full,
+                Some(sandbox[0].grant_id.clone()),
+            )
+        };
+        assert_eq!(promote().unwrap_err(), full_other_token_active_error());
+        exec.expire_timed_for_test(&ids[winner]);
+        assert_eq!(promote().unwrap()[0].tier, TimedGrantTier::Full);
+        assert_eq!(exec.active_timed_grants().len(), 1);
+        drop(exec);
+        std::fs::remove_dir_all(home).unwrap();
     }
 
     #[test]
@@ -3622,8 +3927,10 @@ mod tests {
                         write: true,
                         search: true,
                         exec: true,
+                        agent_tasks: false,
                     },
                     roots: None,
+                    agent_task_inbox_mode: Default::default(),
                 },
                 true,
                 |_| {},
@@ -3701,8 +4008,10 @@ mod tests {
                         write: true,
                         search: true,
                         exec: true,
+                        agent_tasks: false,
                     },
                     roots: None,
+                    agent_task_inbox_mode: Default::default(),
                 },
                 true,
                 |_| {},
@@ -3817,12 +4126,14 @@ mod tests {
             previous_muse_name: None,
             note: String::new(),
             token_hint: "test".into(),
+            agent_task_inbox_mode: Default::default(),
             roots: None,
             scopes: crate::core::agent_tokens::AgentTokenScopes {
                 read: true,
                 write: true,
                 search: true,
                 exec: true,
+                agent_tasks: false,
             },
         };
         let shell_mode = if cfg!(windows) {

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, type Context, type ReactNode } from "react";
 import { english, japanese, korean } from "@/lib/messages";
 
 export type Language = "zh-CN" | "en" | "ja" | "ko";
@@ -18,7 +18,15 @@ export function detectBrowserLanguage(): Language {
   return "en";
 }
 
-const LanguageContext = createContext<Language>("en");
+// Persist Context identity across Vite HMR module reloads (e.g. when messages.ts updates)
+// so already-mounted providers and hot-reloaded consumers never split across two contexts.
+const LANGUAGE_CONTEXT_KEY = Symbol.for("muselink.languageContext");
+type GlobalWithLanguageContext = typeof globalThis & {
+  [LANGUAGE_CONTEXT_KEY]?: Context<Language>;
+};
+const LanguageContext: Context<Language> =
+  (globalThis as GlobalWithLanguageContext)[LANGUAGE_CONTEXT_KEY] ??
+  ((globalThis as GlobalWithLanguageContext)[LANGUAGE_CONTEXT_KEY] = createContext<Language>("en"));
 const catalogs: Record<Exclude<Language, "zh-CN">, Record<Message, string>> = { en: english, ja: japanese, ko: korean };
 const diagnosticPatterns = [
   [/^读取连接器状态失败：([\s\S]+)$/, "读取连接器状态失败：{0}"],
@@ -54,6 +62,21 @@ const diagnosticPatterns = [
   [/^命令超时（等待 (\d+) 秒），子进程已取消$/, "命令超时（等待 {0} 秒），子进程已取消"],
   [/^切换失败：([\s\S]+)；原连接已恢复$/, "切换失败：{0}；原连接已恢复"],
   [/^切换失败：([\s\S]+)；原连接恢复失败，请检查运行日志$/, "切换失败：{0}；原连接恢复失败，请检查运行日志"],
+  [/^worktree has uncommitted changes; commit them in the worktree before merging$/, "隔离副本内尚有未提交改动，请先在副本目录提交后再合并"],
+  [/^primary repository has uncommitted changes; commit or stash them before merging$/, "主项目仓库尚有未提交改动，请先 commit 或 stash 后再合并"],
+  [/^managed worktree has already been cleaned up$/, "隔离副本已被清理，无法合并"],
+  [/^git merge failed and was aborted:\s*([\s\S]+)$/, "Git 合并冲突或失败，已自动回滚：{0}"],
+  [/^upstream dependency ([^ ]+) failed or unavailable$/, "上游前置任务 {0} 异常终止或不可用"],
+  [/^upstream dependency failed or unavailable$/, "上游前置任务异常终止或不可用"],
+  [/^interrupted while preparing workspace$/, "准备工作区时应用中断"],
+  [/^host or MuseLink restarted while task was active; worker session may be disconnected$/, "任务执行期间应用或电脑重启，原 Agent 会话可能已断开"],
+  [/^awaiting local or remote approval$/, "等待本机或远程确认"],
+  [/^approved for delivery to Muse$/, "已同意发送给 Muse"],
+  [/^released to local MCP inbox$/, "已放行至本机 Agent 任务队列"],
+  [/^denied by user$/, "已被用户拒绝"],
+  [/^task state or assignee changed; review the latest status and confirm again$/, "任务状态或执行者已变化，请核对最新状态后再确认"],
+  [/^task escalated to user; requires manual desktop confirmation to resume$/, "此任务已转人工介入，请在桌面端手动确认后恢复"],
+  [/^handoff counter reached maximum limit; create a follow-up task instead$/, "交接次数已达上限，请新建后续任务继续"],
 ] as const satisfies readonly (readonly [RegExp, Message])[];
 
 export function LanguageProvider({ language, children }: { language: Language; children: ReactNode }) {
@@ -84,7 +107,7 @@ function canonicalDiagnosticKey(message: string): Message | null {
 export function useLanguage() {
   const language = useContext(LanguageContext);
   const t = useCallback<Translate>((message, ...values) => {
-    const pattern = language === "zh-CN" ? message : catalogs[language][message];
+    const pattern = language === "zh-CN" ? message : (catalogs[language][message] ?? message);
     return values.length ? pattern.replace(/\{(\d+)\}/g, (placeholder, index) => String(values[Number(index)] ?? placeholder)) : pattern;
   }, [language]);
 
