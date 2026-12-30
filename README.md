@@ -36,7 +36,7 @@ Tải bản build sẵn ở [Releases](../../releases/tag/v0.7.5-timai.1):
 | File | Nền tảng | SHA256 |
 |---|---|---|
 | `MuseLink-0.7.5-timai.1-linux-x64.deb` | Linux x64 | `5c09627926f3b2167942bce46963ac328080692da71a04490b8af03d236d1a84` |
-| `MuseLink-0.7.5-timai.1-windows-x64-setup.exe` | Windows x64 (NSIS, **không code-sign** — SmartScreen: More info → Run) | đang build, xem trang Releases |
+| `MuseLink-0.7.5-timai.1-windows-x64-setup.exe` | Windows x64 (NSIS, **không code-sign** — SmartScreen: More info → Run) | `753e193e9675fe19f24aa53579c1de2d06a6dfff00407e29bcb4bc34122a0f05` |
 
 Bản Windows build bằng workflow `.github/workflows/build-windows.yml` (workflow_dispatch trên GitHub Actions; `cargo test --locked` chạy trên runner Windows trước khi đóng gói — bắt buộc PASS). Windows dùng marker `%USERPROFILE%\.muse-bridge\autoexec-full` để bật auto-reseed.
 
